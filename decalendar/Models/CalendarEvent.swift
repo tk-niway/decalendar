@@ -10,6 +10,32 @@ struct CalendarEvent: Identifiable, Hashable {
     let isAllDay: Bool
     let color: Color
     let calendarID: String
+    /// 会議 URL(Zoom、Google Meet など)。見つからなければ nil(F9)。
+    var meetingURL: URL?
+    /// 自分が辞退した予定か(F9)。
+    var isDeclined = false
+
+    init(
+        id: String,
+        title: String,
+        startDate: Date,
+        endDate: Date,
+        isAllDay: Bool,
+        color: Color,
+        calendarID: String,
+        meetingURL: URL? = nil,
+        isDeclined: Bool = false
+    ) {
+        self.id = id
+        self.title = title
+        self.startDate = startDate
+        self.endDate = endDate
+        self.isAllDay = isAllDay
+        self.color = color
+        self.calendarID = calendarID
+        self.meetingURL = meetingURL
+        self.isDeclined = isDeclined
+    }
 
     init(_ event: EKEvent) {
         // 繰り返し予定は同じ識別子を共有するので、開始日時を加えて区別する。
@@ -21,6 +47,8 @@ struct CalendarEvent: Identifiable, Hashable {
         isAllDay = event.isAllDay
         color = Color(cgColor: event.calendar.cgColor)
         calendarID = event.calendar.calendarIdentifier
+        meetingURL = MeetingURL.find(in: [event.url?.absoluteString, event.location, event.notes])
+        isDeclined = event.attendees?.first(where: \.isCurrentUser)?.participantStatus == .declined
     }
 }
 

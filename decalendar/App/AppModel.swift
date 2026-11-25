@@ -104,6 +104,25 @@ final class AppModel {
         return names.isEmpty ? nil : names.joined(separator: "・")
     }
 
+    /// メニューバーに表示する次の予定、または進行中の予定(F9)。なければ nil(アイコンだけを表示する)。
+    var menuBarEvent: MenuBarEvent? {
+        guard settings.menuBarEventEnabled else { return nil }
+        let options = MenuBarEventOptions(
+            hiddenCalendarIDs: settings.menuBarHiddenCalendarIDs,
+            leadMinutes: settings.menuBarLeadMinutes,
+            meetingOnly: settings.menuBarMeetingOnly,
+            showAllDay: settings.menuBarShowAllDay,
+            hideTitle: settings.menuBarHideTitle
+        )
+        return MenuBarEvent.pick(from: store.events, now: now, options: options)
+    }
+
+    /// メニューバーに表示中の予定の会議 URL を開く(メニューの「会議に参加」)。
+    func joinMenuBarMeeting() {
+        guard let url = menuBarEvent?.meetingURL else { return }
+        NSWorkspace.shared.open(url)
+    }
+
     /// メインカレンダー、ミニカレンダー、今後の予定一覧をすべて含む期間。
     private var requiredRange: DateInterval {
         let focusGrid = DateUtil.monthGrid(containing: focusDate)
@@ -284,10 +303,11 @@ final class AppModel {
                 self?.tick()
             }
         })
-        // 終了した予定を一覧から外すため、定期的に現在時刻を更新する。
+        // 終了した予定を一覧から外し、メニューバーの残り時間を進めるため、毎分 0 秒に現在時刻を更新する。
         tasks.append(Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(30))
+                let untilNextMinute = 60 - Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 60)
+                try? await Task.sleep(for: .seconds(untilNextMinute + 0.05))
                 self?.tick()
             }
         })
