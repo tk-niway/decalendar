@@ -19,8 +19,11 @@ final class CalendarStore {
     /// 読み込んだ期間の予定(祝日カレンダーの予定を除く)。
     private(set) var events: [CalendarEvent] = []
 
-    /// 祝日。キーはその日の 0 時。
-    private(set) var holidays: [Date: String] = [:]
+    /// 祝日カレンダー(「日本の祝日」など)。予定としては表示せず、日付のハイライトにだけ使う(F6)。
+    private(set) var holidayCalendars: [CalendarInfo] = []
+
+    /// 祝日カレンダーごとの祝日。外側のキーはカレンダーの識別子、内側のキーはその日の 0 時。
+    private(set) var holidays: [String: [Date: String]] = [:]
 
     @ObservationIgnored private let eventStore = EKEventStore()
     @ObservationIgnored private var lastRange: DateInterval?
@@ -78,6 +81,7 @@ final class CalendarStore {
         guard access == .granted else {
             calendars = []
             events = []
+            holidayCalendars = []
             holidays = [:]
             return
         }
@@ -86,7 +90,17 @@ final class CalendarStore {
         let holidayCalendars = allCalendars.filter { Self.isHolidayCalendar($0) }
         let normalCalendars = allCalendars.filter { !Self.isHolidayCalendar($0) }
 
-        calendars = normalCalendars
+        calendars = Self.makeInfos(normalCalendars)
+        self.holidayCalendars = Self.makeInfos(holidayCalendars)
+
+        events = fetchEvents(in: range, calendars: normalCalendars).map { CalendarEvent($0) }
+        holidays = Dictionary(uniqueKeysWithValues: holidayCalendars.map {
+            ($0.calendarIdentifier, makeHolidays(fetchEvents(in: range, calendars: [$0])))
+        })
+    }
+
+    private static func makeInfos(_ calendars: [EKCalendar]) -> [CalendarInfo] {
+        calendars
             .map {
                 CalendarInfo(
                     id: $0.calendarIdentifier,
@@ -96,9 +110,6 @@ final class CalendarStore {
                 )
             }
             .sorted { ($0.sourceTitle, $0.title) < ($1.sourceTitle, $1.title) }
-
-        events = fetchEvents(in: range, calendars: normalCalendars).map { CalendarEvent($0) }
-        holidays = makeHolidays(fetchEvents(in: range, calendars: holidayCalendars))
     }
 
     private func reloadLastRange() {

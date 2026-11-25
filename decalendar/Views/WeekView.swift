@@ -27,7 +27,7 @@ private struct WeekDayColumn: View {
     private static let moreHeight: CGFloat = 20
 
     var body: some View {
-        let holiday = model.holidayName(on: date)
+        let holiday = model.holidayName(on: date, for: .main)
         let isToday = DateUtil.isSameDay(date, model.today)
         let headerHeight = Self.headerHeight * scale
         let allDayHeight = Self.allDayHeight * scale
@@ -37,7 +37,7 @@ private struct WeekDayColumn: View {
         GeometryReader { geometry in
             let available = geometry.size.height - Self.padding * 2 - headerHeight
             let fitted = EventFitting.fit(
-                model.events(on: date),
+                model.events(on: date, for: .main),
                 availableHeight: max(available, 0),
                 moreLineHeight: moreHeight,
                 height: { $0.isAllDay ? allDayHeight : timedHeight }

@@ -6,6 +6,14 @@ enum DisplayMode: String {
     case week
 }
 
+/// 表示するカレンダーを個別に設定できる場所。
+enum CalendarTarget: CaseIterable {
+    /// メインカレンダー(月表示・週表示)。
+    case main
+    /// サブカレンダーの今後の予定一覧。
+    case sub
+}
+
 /// ユーザー設定。変更すると UserDefaults に保存する。
 @Observable
 final class AppSettings {
@@ -15,7 +23,9 @@ final class AppSettings {
 
     private enum Keys {
         static let displayMode = "displayMode"
+        /// メインカレンダーの非表示カレンダー。表示先を分ける前からのキーをそのまま使う。
         static let hiddenCalendarIDs = "hiddenCalendarIDs"
+        static let subHiddenCalendarIDs = "subHiddenCalendarIDs"
         static let upcomingDays = "upcomingDays"
         static let backgroundOpacity = "backgroundOpacity"
         static let sidebarWidth = "sidebarWidth"
@@ -31,9 +41,15 @@ final class AppSettings {
         didSet { defaults.set(displayMode.rawValue, forKey: Keys.displayMode) }
     }
 
-    /// 非表示にしたカレンダーの識別子。新しく追加されたカレンダーは含まれないので、初期状態で表示になる。
+    /// メインカレンダーで非表示にしたカレンダーの識別子。
+    /// 新しく追加されたカレンダーは含まれないので、初期状態で表示になる。
     var hiddenCalendarIDs: Set<String> {
         didSet { defaults.set(Array(hiddenCalendarIDs).sorted(), forKey: Keys.hiddenCalendarIDs) }
+    }
+
+    /// サブカレンダー(今後の予定一覧)で非表示にしたカレンダーの識別子。
+    var subHiddenCalendarIDs: Set<String> {
+        didSet { defaults.set(Array(subHiddenCalendarIDs).sorted(), forKey: Keys.subHiddenCalendarIDs) }
     }
 
     /// 今後の予定一覧に表示する日数(1〜14日)。
@@ -77,7 +93,10 @@ final class AppSettings {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         displayMode = defaults.string(forKey: Keys.displayMode).flatMap(DisplayMode.init(rawValue:)) ?? .month
-        hiddenCalendarIDs = Set(defaults.stringArray(forKey: Keys.hiddenCalendarIDs) ?? [])
+        let storedHidden = Set(defaults.stringArray(forKey: Keys.hiddenCalendarIDs) ?? [])
+        hiddenCalendarIDs = storedHidden
+        // 表示先を分ける前の設定は両方に共通だったので、サブ側が未保存ならメインと同じにする。
+        subHiddenCalendarIDs = defaults.stringArray(forKey: Keys.subHiddenCalendarIDs).map(Set.init) ?? storedHidden
         let storedDays = defaults.object(forKey: Keys.upcomingDays) as? Int ?? 7
         upcomingDays = Self.clampUpcomingDays(storedDays)
         let storedOpacity = defaults.object(forKey: Keys.backgroundOpacity) as? Double ?? 1
@@ -96,15 +115,24 @@ final class AppSettings {
         }
     }
 
-    func isCalendarVisible(_ id: String) -> Bool {
-        !hiddenCalendarIDs.contains(id)
+    /// 指定した場所で非表示にしているカレンダーの識別子。
+    func hiddenCalendarIDs(for target: CalendarTarget) -> Set<String> {
+        switch target {
+        case .main: hiddenCalendarIDs
+        case .sub: subHiddenCalendarIDs
+        }
     }
 
-    func setCalendar(_ id: String, visible: Bool) {
-        if visible {
-            hiddenCalendarIDs.remove(id)
-        } else {
-            hiddenCalendarIDs.insert(id)
+    func isCalendarVisible(_ id: String, in target: CalendarTarget) -> Bool {
+        !hiddenCalendarIDs(for: target).contains(id)
+    }
+
+    func setCalendar(_ id: String, visible: Bool, in target: CalendarTarget) {
+        switch target {
+        case .main:
+            if visible { hiddenCalendarIDs.remove(id) } else { hiddenCalendarIDs.insert(id) }
+        case .sub:
+            if visible { subHiddenCalendarIDs.remove(id) } else { subHiddenCalendarIDs.insert(id) }
         }
     }
 

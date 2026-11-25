@@ -119,7 +119,7 @@ private struct MiniCalendarView: View {
             DayNumber(
                 date: date,
                 isToday: DateUtil.isSameDay(date, model.today),
-                isHoliday: model.holidayName(on: date) != nil,
+                isHoliday: model.holidayName(on: date, for: .sub) != nil,
                 dimmed: !DateUtil.isSameMonth(date, model.miniMonthDate),
                 style: .caption,
                 size: 24
@@ -177,12 +177,12 @@ private struct UpcomingListView: View {
     private func makeSections() -> [DaySection] {
         (0..<model.settings.upcomingDays).compactMap { offset in
             let date = DateUtil.addDays(model.today, offset)
-            var events = model.events(on: date)
+            var events = model.events(on: date, for: .sub)
             if offset == 0 {
                 events = events.filter { $0.endDate > model.now }
             }
             guard !events.isEmpty else { return nil }
-            return DaySection(date: date, holiday: model.holidayName(on: date), events: events)
+            return DaySection(date: date, holiday: model.holidayName(on: date, for: .sub), events: events)
         }
     }
 

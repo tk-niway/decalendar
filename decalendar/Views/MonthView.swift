@@ -47,12 +47,12 @@ private struct MonthDayCell: View {
     var body: some View {
         let headerHeight = Self.headerHeight * scale
         let lineHeight = Self.lineHeight * scale
-        let holiday = model.holidayName(on: date)
+        let holiday = model.holidayName(on: date, for: .main)
         let isToday = DateUtil.isSameDay(date, model.today)
         let isOtherMonth = !DateUtil.isSameMonth(date, model.focusDate)
         let available = height - Self.padding * 2 - headerHeight
         let fitted = EventFitting.fit(
-            model.events(on: date),
+            model.events(on: date, for: .main),
             availableHeight: max(available, 0),
             moreLineHeight: lineHeight,
             height: { _ in lineHeight }

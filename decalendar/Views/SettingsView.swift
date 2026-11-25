@@ -165,25 +165,21 @@ private struct CalendarSettingsPane: View {
         Form {
             switch model.store.access {
             case .granted:
-                if model.store.calendars.isEmpty {
+                if model.store.calendars.isEmpty && model.store.holidayCalendars.isEmpty {
                     Section("表示するカレンダー") {
                         Text("カレンダーがありません")
                             .foregroundStyle(.secondary)
                     }
                 } else {
-                    ForEach(groupedCalendars, id: \.source) { group in
-                        Section(group.source) {
-                            ForEach(group.calendars) { calendar in
-                                Toggle(isOn: visibilityBinding(calendar.id)) {
-                                    HStack(spacing: 8) {
-                                        Circle()
-                                            .fill(calendar.color)
-                                            .frame(width: 10, height: 10)
-                                        Text(calendar.title)
-                                    }
-                                }
-                            }
-                        }
+                    CalendarVisibilitySections(
+                        calendars: model.store.calendars,
+                        holidayCalendars: model.store.holidayCalendars,
+                        settings: model.settings
+                    )
+                    Section {
+                    } footer: {
+                        Text(CalendarVisibilitySections.footer)
+                            .foregroundStyle(.secondary)
                     }
                 }
             case .notDetermined:
@@ -208,18 +204,6 @@ private struct CalendarSettingsPane: View {
             }
         }
         .formStyle(.grouped)
-    }
-
-    private var groupedCalendars: [(source: String, calendars: [CalendarInfo])] {
-        let groups = Dictionary(grouping: model.store.calendars, by: \.sourceTitle)
-        return groups.keys.sorted().map { ($0, groups[$0] ?? []) }
-    }
-
-    private func visibilityBinding(_ id: String) -> Binding<Bool> {
-        Binding(
-            get: { model.settings.isCalendarVisible(id) },
-            set: { model.settings.setCalendar(id, visible: $0) }
-        )
     }
 }
 

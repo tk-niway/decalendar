@@ -73,11 +73,12 @@ final class AppModel {
         store.reload(range: requiredRange)
     }
 
-    /// 指定日に表示する予定。非表示のカレンダーを除き、終日予定を先頭、その後は開始時刻順に並べる。
-    func events(on day: Date) -> [CalendarEvent] {
+    /// 指定日に表示する予定。表示先(メイン / サブ)で非表示にしたカレンダーを除き、
+    /// 終日予定を先頭、その後は開始時刻順に並べる。
+    func events(on day: Date, for target: CalendarTarget) -> [CalendarEvent] {
         let start = DateUtil.startOfDay(day)
         let end = DateUtil.addDays(start, 1)
-        let hidden = settings.hiddenCalendarIDs
+        let hidden = settings.hiddenCalendarIDs(for: target)
         return store.events
             .filter { !hidden.contains($0.calendarID) && $0.startDate < end && $0.endDate > start }
             .sorted { lhs, rhs in
@@ -87,8 +88,20 @@ final class AppModel {
             }
     }
 
-    func holidayName(on day: Date) -> String? {
-        store.holidays[DateUtil.startOfDay(day)]
+    /// 指定日の祝日名。表示先(メイン / サブ)で非表示にした祝日カレンダーは除く。
+    /// 複数の祝日カレンダーに祝日がある場合は「・」でつなぐ(同じ名前は 1 つにまとめる)。
+    func holidayName(on day: Date, for target: CalendarTarget) -> String? {
+        let key = DateUtil.startOfDay(day)
+        let hidden = settings.hiddenCalendarIDs(for: target)
+        var names: [String] = []
+        for calendar in store.holidayCalendars where !hidden.contains(calendar.id) {
+            // 1 つのカレンダーの中で「・」でつないだ祝日名もあるため、分けてから重複を除く。
+            for name in store.holidays[calendar.id]?[key]?.components(separatedBy: "・") ?? []
+            where !names.contains(name) {
+                names.append(name)
+            }
+        }
+        return names.isEmpty ? nil : names.joined(separator: "・")
     }
 
     /// メインカレンダー、ミニカレンダー、今後の予定一覧をすべて含む期間。
