@@ -5,12 +5,14 @@ struct DecalendarApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        MenuBarExtra("decalendar", systemImage: "calendar") {
-            MenuBarContent(model: appDelegate.model)
+        MenuBarExtra {
+            MenuBarContent(model: appDelegate.model, updater: appDelegate.updater)
+        } label: {
+            MenuBarLabel(model: appDelegate.model)
         }
 
         Settings {
-            SettingsView(model: appDelegate.model)
+            SettingsView(model: appDelegate.model, updater: appDelegate.updater)
         }
     }
 }

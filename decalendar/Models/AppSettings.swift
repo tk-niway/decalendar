@@ -12,6 +12,8 @@ enum CalendarTarget: CaseIterable {
     case main
     /// サブカレンダーの今後の予定一覧。
     case sub
+    /// メニューバーの次の予定(F9)。
+    case menuBar
 }
 
 /// ユーザー設定。変更すると UserDefaults に保存する。
@@ -20,12 +22,20 @@ final class AppSettings {
     static let upcomingDaysRange = 1...14
     static let sidebarWidthRange: ClosedRange<Double> = 200...480
     static let fontScaleRange: ClosedRange<Double> = 0.8...1.6
+    /// メニューバーに次の予定を出し始める時間(開始の何分前か)の選択肢。0 は「常に表示」。
+    static let menuBarLeadMinutesChoices = [5, 10, 15, 30, 60, 0]
 
     private enum Keys {
         static let displayMode = "displayMode"
         /// メインカレンダーの非表示カレンダー。表示先を分ける前からのキーをそのまま使う。
         static let hiddenCalendarIDs = "hiddenCalendarIDs"
         static let subHiddenCalendarIDs = "subHiddenCalendarIDs"
+        static let menuBarHiddenCalendarIDs = "menuBarHiddenCalendarIDs"
+        static let menuBarEventEnabled = "menuBarEventEnabled"
+        static let menuBarLeadMinutes = "menuBarLeadMinutes"
+        static let menuBarMeetingOnly = "menuBarMeetingOnly"
+        static let menuBarShowAllDay = "menuBarShowAllDay"
+        static let menuBarHideTitle = "menuBarHideTitle"
         static let upcomingDays = "upcomingDays"
         static let backgroundOpacity = "backgroundOpacity"
         static let sidebarWidth = "sidebarWidth"
@@ -50,6 +60,36 @@ final class AppSettings {
     /// サブカレンダー(今後の予定一覧)で非表示にしたカレンダーの識別子。
     var subHiddenCalendarIDs: Set<String> {
         didSet { defaults.set(Array(subHiddenCalendarIDs).sorted(), forKey: Keys.subHiddenCalendarIDs) }
+    }
+
+    /// メニューバーの次の予定(F9)で非表示にしたカレンダーの識別子。
+    var menuBarHiddenCalendarIDs: Set<String> {
+        didSet { defaults.set(Array(menuBarHiddenCalendarIDs).sorted(), forKey: Keys.menuBarHiddenCalendarIDs) }
+    }
+
+    /// メニューバーに次の予定を表示するか。
+    var menuBarEventEnabled: Bool {
+        didSet { defaults.set(menuBarEventEnabled, forKey: Keys.menuBarEventEnabled) }
+    }
+
+    /// 開始の何分前からメニューバーに表示するか。0 は「常に表示」。
+    var menuBarLeadMinutes: Int {
+        didSet { defaults.set(menuBarLeadMinutes, forKey: Keys.menuBarLeadMinutes) }
+    }
+
+    /// 会議 URL がある予定だけをメニューバーに表示するか。
+    var menuBarMeetingOnly: Bool {
+        didSet { defaults.set(menuBarMeetingOnly, forKey: Keys.menuBarMeetingOnly) }
+    }
+
+    /// 終日の予定をメニューバーに表示するか。
+    var menuBarShowAllDay: Bool {
+        didSet { defaults.set(menuBarShowAllDay, forKey: Keys.menuBarShowAllDay) }
+    }
+
+    /// メニューバーでタイトルを隠し、時間だけを表示するか。
+    var menuBarHideTitle: Bool {
+        didSet { defaults.set(menuBarHideTitle, forKey: Keys.menuBarHideTitle) }
     }
 
     /// 今後の予定一覧に表示する日数(1〜14日)。
@@ -97,6 +137,14 @@ final class AppSettings {
         hiddenCalendarIDs = storedHidden
         // 表示先を分ける前の設定は両方に共通だったので、サブ側が未保存ならメインと同じにする。
         subHiddenCalendarIDs = defaults.stringArray(forKey: Keys.subHiddenCalendarIDs).map(Set.init) ?? storedHidden
+        // 「メニューバー」列がない版から更新した場合も、メインと同じ状態から始める。
+        menuBarHiddenCalendarIDs = defaults.stringArray(forKey: Keys.menuBarHiddenCalendarIDs).map(Set.init) ?? storedHidden
+        menuBarEventEnabled = defaults.object(forKey: Keys.menuBarEventEnabled) as? Bool ?? true
+        let storedLead = defaults.object(forKey: Keys.menuBarLeadMinutes) as? Int ?? 30
+        menuBarLeadMinutes = Self.menuBarLeadMinutesChoices.contains(storedLead) ? storedLead : 30
+        menuBarMeetingOnly = defaults.bool(forKey: Keys.menuBarMeetingOnly)
+        menuBarShowAllDay = defaults.bool(forKey: Keys.menuBarShowAllDay)
+        menuBarHideTitle = defaults.bool(forKey: Keys.menuBarHideTitle)
         let storedDays = defaults.object(forKey: Keys.upcomingDays) as? Int ?? 7
         upcomingDays = Self.clampUpcomingDays(storedDays)
         let storedOpacity = defaults.object(forKey: Keys.backgroundOpacity) as? Double ?? 1
@@ -120,6 +168,7 @@ final class AppSettings {
         switch target {
         case .main: hiddenCalendarIDs
         case .sub: subHiddenCalendarIDs
+        case .menuBar: menuBarHiddenCalendarIDs
         }
     }
 
@@ -133,6 +182,8 @@ final class AppSettings {
             if visible { hiddenCalendarIDs.remove(id) } else { hiddenCalendarIDs.insert(id) }
         case .sub:
             if visible { subHiddenCalendarIDs.remove(id) } else { subHiddenCalendarIDs.insert(id) }
+        case .menuBar:
+            if visible { menuBarHiddenCalendarIDs.remove(id) } else { menuBarHiddenCalendarIDs.insert(id) }
         }
     }
 

@@ -1,11 +1,33 @@
 import SwiftUI
 
+/// メニューバーの表示。アイコンの右に、次の予定または進行中の予定を文字で出す(F9)。
+struct MenuBarLabel: View {
+    let model: AppModel
+
+    var body: some View {
+        Image(systemName: "calendar")
+            .accessibilityLabel("decalendar")
+        if let text = model.menuBarEvent?.text {
+            Text(text)
+        }
+    }
+}
+
 /// メニューバーのメニュー(仕様書 4 章)。
 struct MenuBarContent: View {
     let model: AppModel
+    let updater: AppUpdater
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
+        if let joinTitle = model.menuBarEvent?.joinTitle {
+            Button(joinTitle) {
+                model.joinMenuBarMeeting()
+            }
+
+            Divider()
+        }
+
         Toggle("月表示", isOn: modeBinding(.month))
         Toggle("週表示", isOn: modeBinding(.week))
 
@@ -45,6 +67,13 @@ struct MenuBarContent: View {
         Button("decalendar について") {
             NSApp.activate()
             NSApp.orderFrontStandardAboutPanel(nil)
+        }
+
+        if updater.isAvailable {
+            Button("アップデートを確認…") {
+                updater.checkForUpdates()
+            }
+            .disabled(!updater.canCheckForUpdates)
         }
 
         Divider()
