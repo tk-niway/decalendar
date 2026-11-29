@@ -18,7 +18,7 @@ permissions:
 jobs:
   release:
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       TAG: ${{ github.ref_name }}
     steps:
@@ -68,6 +68,8 @@ jobs:
           echo "NOTARY_KEY_PATH=$NOTARY_KEY_PATH" >> "$GITHUB_ENV"
 
       - name: Build, sign, notarize
+        # 公証のアップロード(10 分 × 3 回)と審査待ち(30 分 × 2 回)が上限まで続いても収まる長さ。
+        timeout-minutes: 105
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}

@@ -106,6 +106,31 @@ sign() {
 
 # MARK: - 公証
 
+# コマンドを秒数の上限つきで実行する。標準出力は $2 のファイル、標準エラーは $3 のファイルに書く。
+# 上限を過ぎたら止めて 124 を返す。
+run_with_timeout() {
+    local seconds="$1" stdout_file="$2" stderr_file="$3"
+    shift 3
+    local timed_out="$stderr_file.timed-out"
+    rm -f "$timed_out"
+    "$@" >"$stdout_file" 2>"$stderr_file" &
+    local pid=$!
+    ( sleep "$seconds" && touch "$timed_out" && kill -TERM "$pid" 2>/dev/null ) >/dev/null 2>&1 &
+    local watcher=$!
+    local rc=0
+    wait "$pid" || rc=$?
+    kill "$watcher" 2>/dev/null || true
+    wait "$watcher" 2>/dev/null || true
+    if [[ -e "$timed_out" ]]; then
+        rm -f "$timed_out"
+        rc=124
+    fi
+    return "$rc"
+}
+
+NOTARY_UPLOAD_TIMEOUT="${NOTARY_UPLOAD_TIMEOUT:-600}"   # アップロード 1 回の上限(秒)
+NOTARY_WAIT_TIMEOUT="${NOTARY_WAIT_TIMEOUT:-30m}"       # Apple の審査を待つ上限
+
 notarize() {
     local file="$1"
     local auth=()
@@ -115,16 +140,52 @@ notarize() {
         auth=(--key "$NOTARY_KEY_PATH" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID")
     fi
 
-    local result status id
-    result="$(xcrun notarytool submit "$file" "${auth[@]}" --wait --output-format json)"
-    status="$(plutil -extract status raw -o - - <<<"$result")"
-    id="$(plutil -extract id raw -o - - <<<"$result")"
-    echo "公証の結果: $status (id: $id)"
-    if [[ "$status" != "Accepted" ]]; then
-        xcrun notarytool log "$id" "${auth[@]}" || true
-        echo "エラー: 公証に失敗しました。" >&2
+    local out="$OUT_DIR/notary.json" err="$OUT_DIR/notary.log"
+    local id="" attempt rc
+
+    # アップロードが途中で止まることがあるので、時間を区切って最大 3 回試す。
+    # 2 回目からは S3 Transfer Acceleration を使わない経路でアップロードする。
+    for attempt in 1 2 3; do
+        local transfer=(--s3-acceleration)
+        [[ $attempt -gt 1 ]] && transfer=(--no-s3-acceleration)
+        echo "アップロード $attempt 回目: $(basename "$file") (${transfer[0]})"
+
+        rc=0
+        run_with_timeout "$NOTARY_UPLOAD_TIMEOUT" "$out" "$err" \
+            xcrun notarytool submit "$file" "${auth[@]}" "${transfer[@]}" \
+            --no-wait --output-format json --verbose || rc=$?
+
+        id="$(plutil -extract id raw -o - "$out" 2>/dev/null || true)"
+        [[ $rc -eq 0 && -n "$id" ]] && break
+
+        if [[ $rc -eq 124 ]]; then
+            echo "アップロードが ${NOTARY_UPLOAD_TIMEOUT} 秒以内に終わりませんでした。"
+        else
+            echo "アップロードに失敗しました(終了コード $rc)。"
+        fi
+        echo "--- notarytool のログ(末尾) ---"
+        tail -30 "$err" || true
+        echo "------------------------------"
+        id=""
+    done
+
+    if [[ -z "$id" ]]; then
+        echo "エラー: $(basename "$file") を公証サービスにアップロードできませんでした。" >&2
         exit 1
     fi
+
+    echo "提出 ID: $id(Apple の審査を待ちます。上限 $NOTARY_WAIT_TIMEOUT)"
+    xcrun notarytool wait "$id" "${auth[@]}" --timeout "$NOTARY_WAIT_TIMEOUT" --output-format json >"$out" || true
+    local status
+    status="$(plutil -extract status raw -o - "$out" 2>/dev/null || echo "不明")"
+    echo "公証の結果: $status (id: $id)"
+    if [[ "$status" != "Accepted" ]]; then
+        xcrun notarytool info "$id" "${auth[@]}" || true
+        xcrun notarytool log "$id" "${auth[@]}" || true
+        echo "エラー: 公証が完了しませんでした(状態: $status)。" >&2
+        exit 1
+    fi
+    rm -f "$out" "$err"
 }
 
 # MARK: - 1. アーカイブ

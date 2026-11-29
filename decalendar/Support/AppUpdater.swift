@@ -29,7 +29,7 @@ final class AppUpdater {
         controller.startUpdater()
         observation = controller.updater.observe(\.canCheckForUpdates, options: [.initial, .new]) { [weak self] updater, _ in
             let value = updater.canCheckForUpdates
-            Task { @MainActor in self?.canCheckForUpdates = value }
+            Task { @MainActor [weak self] in self?.canCheckForUpdates = value }
         }
     }
 
