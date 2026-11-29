@@ -6,13 +6,13 @@ struct DecalendarApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuBarContent(model: appDelegate.model)
+            MenuBarContent(model: appDelegate.model, updater: appDelegate.updater)
         } label: {
             MenuBarLabel(model: appDelegate.model)
         }
 
         Settings {
-            SettingsView(model: appDelegate.model)
+            SettingsView(model: appDelegate.model, updater: appDelegate.updater)
         }
     }
 }

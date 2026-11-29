@@ -4,6 +4,7 @@ import SwiftUI
 /// 設定画面(仕様書 5 章)。左のサイドメニューで項目を切り替える。
 struct SettingsView: View {
     let model: AppModel
+    let updater: AppUpdater
     @State private var selection: SettingsPane = .general
 
     var body: some View {
@@ -25,7 +26,7 @@ struct SettingsView: View {
     private var detail: some View {
         switch selection {
         case .general:
-            GeneralSettingsPane(model: model)
+            GeneralSettingsPane(model: model, updater: updater)
         case .appearance:
             AppearanceSettingsPane(settings: model.settings)
         case .calendars:
@@ -72,6 +73,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable {
 
 private struct GeneralSettingsPane: View {
     let model: AppModel
+    @Bindable var updater: AppUpdater
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
@@ -93,8 +95,34 @@ private struct GeneralSettingsPane: View {
                 Text("どのアプリを使っていても、このキーでカレンダーを最前面に表示します。表示中は日付のクリックや今後の予定のスクロールができます。もう一度押すか、Esc キーかほかの場所のクリックで元に戻ります。")
                     .foregroundStyle(.secondary)
             }
+
+            if updater.isAvailable {
+                Section {
+                    Toggle("アップデートを自動的に確認", isOn: $updater.automaticallyChecksForUpdates)
+                    Toggle("アップデートを自動的にダウンロードしてインストール", isOn: $updater.automaticallyDownloadsUpdates)
+                        .disabled(!updater.automaticallyChecksForUpdates)
+                    LabeledContent("バージョン \(Self.appVersion)") {
+                        Button("今すぐ確認") {
+                            updater.checkForUpdates()
+                        }
+                        .disabled(!updater.canCheckForUpdates)
+                    }
+                } header: {
+                    Text("アップデート")
+                } footer: {
+                    Text("自動ダウンロードをオンにすると、新しいバージョンは次にアプリを終了したときにインストールされます。")
+                        .foregroundStyle(.secondary)
+                }
+            }
         }
         .formStyle(.grouped)
+    }
+
+    private static var appVersion: String {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let version = info["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info["CFBundleVersion"] as? String ?? "?"
+        return "\(version)(\(build))"
     }
 
     private func updateLaunchAtLogin(_ enabled: Bool) {

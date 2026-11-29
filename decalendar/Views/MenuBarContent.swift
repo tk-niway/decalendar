@@ -16,6 +16,7 @@ struct MenuBarLabel: View {
 /// メニューバーのメニュー(仕様書 4 章)。
 struct MenuBarContent: View {
     let model: AppModel
+    let updater: AppUpdater
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
@@ -66,6 +67,13 @@ struct MenuBarContent: View {
         Button("decalendar について") {
             NSApp.activate()
             NSApp.orderFrontStandardAboutPanel(nil)
+        }
+
+        if updater.isAvailable {
+            Button("アップデートを確認…") {
+                updater.checkForUpdates()
+            }
+            .disabled(!updater.canCheckForUpdates)
         }
 
         Divider()

@@ -1,0 +1,13 @@
+name: Select Xcode
+description: ランナーに入っている Xcode のうち、いちばん新しいものを使う。
+
+runs:
+  using: composite
+  steps:
+    - name: Select latest Xcode
+      shell: bash
+      run: |
+        XCODE="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+        echo "Xcode: $XCODE"
+        sudo xcode-select -s "$XCODE/Contents/Developer"
+        xcodebuild -version
