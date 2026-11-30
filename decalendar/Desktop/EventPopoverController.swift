@@ -235,6 +235,8 @@ private final class PopoverContentViewController: NSViewController {
         super.init(nibName: nil, bundle: nil)
         let hostingView = PopoverHostingView(rootView: rootView)
         hostingView.sizingOptions = [.intrinsicContentSize]
+        // ポップオーバーのウインドウの安全領域の分だけ中身がずれないようにする。
+        hostingView.safeAreaRegions = []
         view = hostingView
     }
 

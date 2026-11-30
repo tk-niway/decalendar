@@ -63,4 +63,24 @@ struct EventFieldDiffTests {
         let desired = values(allDay: true, start: dec(3), end: dec(5, 23, 59, 59))
         #expect(changes(current, desired) == [.dates])
     }
+
+    @Test("HTML のメモを変えずに保存したときは、メモは変更に含まれない")
+    func htmlNotesUnchanged() {
+        let html = "<p>1行目</p><a href=\"https://example.com\">https://example.com</a>"
+        let shown = NoteText.plain(html)
+        #expect(changes(values(notes: html), values(notes: shown)).isEmpty)
+    }
+
+    @Test("HTML のメモを変えて保存したときは、メモが変更に含まれる")
+    func htmlNotesChanged() {
+        let html = "<p>1行目</p>"
+        #expect(changes(values(notes: html), values(notes: "1行目 追記")) == [.notes])
+        #expect(changes(values(notes: html), values(notes: nil)) == [.notes])
+    }
+
+    @Test("文字だけのメモは、そのまま比べる")
+    func plainNotes() {
+        #expect(changes(values(notes: "a < b"), values(notes: "a < b")).isEmpty)
+        #expect(changes(values(notes: "a < b"), values(notes: "a < c")) == [.notes])
+    }
 }

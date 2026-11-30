@@ -55,7 +55,7 @@ enum EventFormLogic {
             end: end,
             calendarID: event.calendarID,
             location: event.location ?? "",
-            notes: event.notes ?? ""
+            notes: NoteText.plain(event.notes ?? "")
         )
     }
 
@@ -203,7 +203,9 @@ enum EventFieldDiff {
         var fields: Set<EventField> = []
         if current.title != desired.title { fields.insert(.title) }
         if current.location != desired.location { fields.insert(.location) }
-        if current.notes != desired.notes { fields.insert(.notes) }
+        // メモが HTML のときは、文字にしたものと比べる(メモの欄を変えていなければ、元の HTML を書き換えない)。
+        let currentNotes = current.notes.map { NoteText.plain($0) }.flatMap { $0.isEmpty ? nil : $0 }
+        if currentNotes != desired.notes { fields.insert(.notes) }
 
         if current.isAllDay != desired.isAllDay {
             fields.insert(.isAllDay)

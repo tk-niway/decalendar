@@ -79,6 +79,12 @@ struct EventFormLogicTests {
         #expect(result == EventDraft(title: "会議", isAllDay: false, start: dec(3, 15), end: dec(3, 16), calendarID: "work", location: "会議室A", notes: "メモ"))
     }
 
+    @Test("HTML のメモは、文字にして入力値の初期値にする")
+    func draftFromHTMLNotes() {
+        let event = makeEvent("会議", dec(3, 15), dec(3, 16), notes: "<p>1行目</p><p>2行目</p>")
+        #expect(EventFormLogic.draft(from: event, calendar: calendar).notes == "1行目\n2行目")
+    }
+
     @Test("既存の終日予定は最初の日と最後の日になる", arguments: [dec(6), dec(5, 23, 59, 59)])
     func draftFromAllDayEvent(end: Date) {
         let event = makeEvent("出張", dec(3), end, allDay: true)

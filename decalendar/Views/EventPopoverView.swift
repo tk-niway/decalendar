@@ -23,6 +23,8 @@ struct EventPopoverView: View {
         }
         .padding(14)
         .frame(width: Self.width)
+        // ポップオーバーのウインドウの安全領域で中身をずらさない(余白は上下とも 14pt にそろえる)。
+        .ignoresSafeArea()
         // カレンダー本体の表示設定の影響を受けないよう、設定の倍率は渡さない。
         .environment(\.locale, Locale(identifier: "ja_JP"))
     }
@@ -97,7 +99,7 @@ private struct EventDetailView: View {
                 Text(location)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if let notes = event.notes, !notes.isEmpty {
+            if let notes = event.notes.map({ NoteText.plain($0) }), !notes.isEmpty {
                 HeightLimitedScrollView(maxHeight: 160) {
                     Text(notes)
                         .textSelection(.enabled)
