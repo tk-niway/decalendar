@@ -110,7 +110,7 @@ final class EventPopoverController: NSObject, NSPopoverDelegate {
         popover.behavior = newKind.isForm ? .applicationDefined : .transient
         popover.animates = animates
         popover.delegate = self
-        popover.contentViewController = PopoverContentViewController(rootView: EventPopoverView(model: model))
+        popover.contentViewController = Self.makeContentController(model: model)
         self.popover = popover
         kind = newKind
 
@@ -124,6 +124,14 @@ final class EventPopoverController: NSObject, NSPopoverDelegate {
             // フォームは、ポップオーバーのウインドウをキーにして、入力できるようにする。
             popover.contentViewController?.view.window?.makeKey()
         }
+    }
+
+    /// ポップオーバーの中身。SwiftUI の中身の理想の大きさを `preferredContentSize` にして、ポップオーバーの大きさをぴったり合わせる。
+    /// 開いた後に中身の高さが変わったとき(メモの高さが決まったとき、確認の帯や文言が出たときなど)も追従する。
+    private static func makeContentController(model: AppModel) -> NSViewController {
+        let controller = NSHostingController(rootView: EventPopoverView(model: model))
+        controller.sizingOptions = [.preferredContentSize]
+        return controller
     }
 
     /// 今のポップオーバーを手放す。`closeNow` なら、閉じた通知を受けないようにして閉じる。
@@ -219,34 +227,5 @@ final class EventPopoverController: NSObject, NSPopoverDelegate {
             reopenedKind = nil
             model.editor.suspend()
         }
-    }
-}
-
-// MARK: - ポップオーバーの中身
-
-/// 最初のクリックからボタンが反応する hosting view(キーでないポップオーバーでも、詳細のボタンが 1 回のクリックで反応するように)。
-private final class PopoverHostingView<Content: View>: NSHostingView<Content> {
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-}
-
-/// 中身の大きさに合わせてポップオーバーの大きさを決める。
-private final class PopoverContentViewController: NSViewController {
-    init(rootView: EventPopoverView) {
-        super.init(nibName: nil, bundle: nil)
-        let hostingView = PopoverHostingView(rootView: rootView)
-        hostingView.sizingOptions = [.intrinsicContentSize]
-        // ポップオーバーのウインドウの安全領域の分だけ中身がずれないようにする。
-        hostingView.safeAreaRegions = []
-        view = hostingView
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) is not supported")
-    }
-
-    override func viewDidLayout() {
-        super.viewDidLayout()
-        let size = view.fittingSize
-        if size != preferredContentSize { preferredContentSize = size }
     }
 }

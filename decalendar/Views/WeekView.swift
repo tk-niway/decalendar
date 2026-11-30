@@ -72,6 +72,7 @@ private struct WeekDayColumn: View {
                     .peekTapGesture(isEnabled: model.isPeeking) {
                         model.showEventDetail(event, anchor: anchor)
                     }
+                    .peekLinkPointer(isEnabled: model.isPeeking)
                     .popoverAnchor(anchor)
                 }
                 if fitted.hiddenCount > 0 {
@@ -80,6 +81,7 @@ private struct WeekDayColumn: View {
                         .peekTapGesture(isEnabled: model.isPeeking) {
                             model.showDayList(date, anchor: .more(date))
                         }
+                        .peekLinkPointer(isEnabled: model.isPeeking)
                         .popoverAnchor(.more(date))
                 }
             }

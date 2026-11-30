@@ -59,4 +59,10 @@ extension View {
         contentShape(Rectangle())
             .gesture(TapGesture(count: count).onEnded { action() }, including: isEnabled ? .all : .subviews)
     }
+
+    /// 最前面表示中だけ、マウスを乗せたときのカーソルを指の形(クリックできることを表す形)にする。
+    /// 壁紙表示・配置調整モードでは既定のカーソルのままにする。`peekTapGesture` の外側に付け、行の幅全体で効かせる。
+    func peekLinkPointer(isEnabled: Bool) -> some View {
+        pointerStyle(isEnabled ? .link : nil)
+    }
 }

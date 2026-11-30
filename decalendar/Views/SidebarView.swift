@@ -175,6 +175,7 @@ private struct UpcomingListView: View {
                             .peekTapGesture(isEnabled: model.isPeeking) {
                                 model.showEventDetail(event, anchor: anchor)
                             }
+                            .peekLinkPointer(isEnabled: model.isPeeking)
                             .popoverAnchor(anchor)
                     }
                 }

@@ -23,8 +23,8 @@ struct EventPopoverView: View {
         }
         .padding(14)
         .frame(width: Self.width)
-        // ポップオーバーのウインドウの安全領域で中身をずらさない(余白は上下とも 14pt にそろえる)。
-        .ignoresSafeArea()
+        // キーでないポップオーバーでも、詳細のボタンが 1 回のクリックで反応するようにする。
+        .allowsWindowActivationEvents(true)
         // カレンダー本体の表示設定の影響を受けないよう、設定の倍率は渡さない。
         .environment(\.locale, Locale(identifier: "ja_JP"))
     }
@@ -58,6 +58,7 @@ private struct EventDayListView: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .peekLinkPointer(isEnabled: model.isPeeking)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

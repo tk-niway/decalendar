@@ -124,6 +124,8 @@ final class DesktopWindowController {
         }
         // 念のため、ポップオーバーを閉じてからレベルを戻す。
         eventPopover.close()
+        // 予定の上で指の形になっていたカーソルを戻す(壁紙表示ではマウスの動きを受け取らず、こちらでは戻せないため)。
+        NSCursor.arrow.set()
         if shouldSave { savePlacement() }
         window.allowsKey = false
         window.resignKey()
