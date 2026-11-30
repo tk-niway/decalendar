@@ -1,4 +1,4 @@
-# main への push と Pull Request で、アプリがビルドできるかを確かめる(署名なし)。
+# main への push と Pull Request で、アプリがビルドできるか、テストが通るかを確かめる(署名なし)。
 name: Build
 
 on:
@@ -30,6 +30,18 @@ jobs:
             -scheme decalendar \
             -configuration Release \
             -destination "generic/platform=macOS" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            | xcbeautify
+
+      - name: Test
+        timeout-minutes: 10
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project decalendar.xcodeproj \
+            -scheme decalendar \
+            -destination "platform=macOS,arch=$(uname -m)" \
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             | xcbeautify
