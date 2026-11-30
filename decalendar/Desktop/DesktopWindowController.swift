@@ -29,7 +29,9 @@ final class DesktopWindowController {
     private let window: DesktopWindow
     private let floatingControls: FloatingControlsController
     private weak var model: AppModel?
-    private var escapeMonitor: Any?
+    private var keyMonitor: Any?
+    /// 予定の詳細・一覧・入力フォームのポップオーバー。
+    private let eventPopover: EventPopoverController
     /// 最前面表示中または配置調整モード中か。
     private var isInteracting = false
 
@@ -63,6 +65,7 @@ final class DesktopWindowController {
         // SwiftUI の内容からウインドウサイズを決めさせない(サイズはユーザーが決める)。
         hostingView.sizingOptions = []
         window.contentView = hostingView
+        eventPopover = EventPopoverController(model: model, positioningView: hostingView)
 
         applyDesktopMode()
     }
@@ -85,23 +88,42 @@ final class DesktopWindowController {
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
 
-        if escapeMonitor == nil {
-            escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-                // 設定画面など、ほかのウインドウでの Esc は奪わない。
-                guard event.keyCode == 53, event.window === self?.window else { return event }
-                self?.model?.finishInteraction()
-                return nil
+        if keyMonitor == nil {
+            keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                self?.handleKeyDown(event) ?? event
             }
         }
+    }
+
+    /// Esc、⌘N、Return、⌘Return を 1 か所で扱う。消費したら nil を返す。
+    private func handleKeyDown(_ event: NSEvent) -> NSEvent? {
+        // 設定画面など、本体とポップオーバー以外のウインドウでのキーは奪わない。
+        let popoverWindow = eventPopover.window
+        let isPopoverWindow = popoverWindow != nil && event.window === popoverWindow
+        guard event.window === window || isPopoverWindow, let eventWindow = event.window else { return event }
+        // 日本語入力の変換中の Esc・Return は、入力のほうに渡す。
+        if let client = eventWindow.firstResponder as? NSTextInputClient, client.hasMarkedText() { return event }
+        guard let command = EditorKeyCommand(
+            keyCode: event.keyCode,
+            modifiers: event.modifierFlags,
+            characters: event.charactersIgnoringModifiers
+        ) else { return event }
+        let context = EventInteractionRules.KeyContext(
+            isPopoverWindow: isPopoverWindow,
+            isMultilineTextFocused: isPopoverWindow && eventPopover.isMultilineTextFocused
+        )
+        return model?.handleKeyCommand(command, context: context) == true ? nil : event
     }
 
     /// 壁紙レイヤーに戻す。配置調整モードを終えるときは位置とサイズを保存する。
     func endInteraction(savePlacement shouldSave: Bool) {
         isInteracting = false
-        if let escapeMonitor {
-            NSEvent.removeMonitor(escapeMonitor)
-            self.escapeMonitor = nil
+        if let keyMonitor {
+            NSEvent.removeMonitor(keyMonitor)
+            self.keyMonitor = nil
         }
+        // 念のため、ポップオーバーを閉じてからレベルを戻す。
+        eventPopover.close()
         if shouldSave { savePlacement() }
         window.allowsKey = false
         window.resignKey()
@@ -114,6 +136,23 @@ final class DesktopWindowController {
         window.level = Self.desktopLevel
         // 通常時はクリックを受け付けず、すべてデスクトップに届ける(月送りのボタンは別ウインドウで受け取る)。
         window.ignoresMouseEvents = true
+    }
+
+    // MARK: - 予定のポップオーバー
+
+    /// `editor.presentation` に合わせて、ポップオーバーを開く・閉じる。
+    func syncEventPopover() {
+        eventPopover.sync()
+    }
+
+    /// ポップオーバーの位置の基準になるビューの矩形を受け取る。
+    func setPopoverAnchorRects(_ rects: [PopoverAnchor: CGRect]) {
+        eventPopover.setAnchorRects(rects)
+    }
+
+    /// 編集中の欄の値を確定させてから、`action` を行う。
+    func commitPopoverEditing(then action: @escaping () -> Void) {
+        eventPopover.commitEditing(then: action)
     }
 
     // MARK: - 月送りのボタン

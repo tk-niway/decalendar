@@ -47,6 +47,10 @@ struct RootView: View {
         .onPreferenceChange(FloatingControlFramesKey.self) { anchors in
             model.setFloatingControlAnchors(anchors)
         }
+        // 予定のポップオーバーの位置の基準を、ポップオーバーの管理に伝える。
+        .onPreferenceChange(PopoverAnchorFramesKey.self) { rects in
+            model.setPopoverAnchorRects(rects)
+        }
         // 配置調整用のハンドルは、ウインドウ移動のドラッグと競合しないように最前面の層に置く。
         .overlay {
             if model.isAdjusting {
@@ -124,6 +128,19 @@ private struct PeekTitleBar: View {
             Text(hint)
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
+
+            Button {
+                model.openNewEventForToday()
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 13, weight: .semibold))
+                    .frame(width: 22, height: 22)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .help("新規予定(⌘N)")
+            .disabled(!model.canCreateEvent)
+            .popoverAnchor(.plusButton)
         }
         .padding(.horizontal, 22)
         .padding(.top, 14)

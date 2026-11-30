@@ -264,7 +264,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = decalendar;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "デスクトップに予定を表示するために、カレンダーの予定を読み込みます。";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "デスクトップに予定を表示し、予定を作成・変更するために、カレンダーにアクセスします。";
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -299,7 +299,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = decalendar;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "デスクトップに予定を表示するために、カレンダーの予定を読み込みます。";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "デスクトップに予定を表示し、予定を作成・変更するために、カレンダーにアクセスします。";
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (

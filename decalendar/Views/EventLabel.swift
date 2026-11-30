@@ -51,3 +51,12 @@ struct MoreLabel: View {
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
+
+extension View {
+    /// 最前面表示中だけ反応するタップ。行の幅全体で押せるようにする。
+    /// 壁紙表示・配置調整モードでは無効にして、クリックをこれまでどおりに扱う。
+    func peekTapGesture(count: Int = 1, isEnabled: Bool, perform action: @escaping () -> Void) -> some View {
+        contentShape(Rectangle())
+            .gesture(TapGesture(count: count).onEnded { action() }, including: isEnabled ? .all : .subviews)
+    }
+}
