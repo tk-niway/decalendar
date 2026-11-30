@@ -50,6 +50,22 @@ struct MenuBarEventTests {
         #expect(pickMenuBarEvent([tomorrow], now: now, options: makeOptions(leadMinutes: leadMinutes)) == nil)
     }
 
+    @Test("翌日 0:00 ちょうどに始まる予定は出さない", arguments: [
+        0,    // 常に表示
+        60,   // 60 分前から
+    ])
+    func excludesStartingAtMidnight(leadMinutes: Int) {
+        let midnight = makeEvent("A", TestDate.make(2026, 11, 25, 0), TestDate.make(2026, 11, 25, 1))
+        #expect(pickMenuBarEvent([midnight], now: at(23, 59), options: makeOptions(leadMinutes: leadMinutes)) == nil)
+    }
+
+    @Test("今日の 23:59 に始まる予定は出す")
+    func includesStartingAtLastMinute() {
+        let late = makeEvent("A", at(23, 59), TestDate.make(2026, 11, 25, 0, 30))
+        let result = pickMenuBarEvent([late], now: at(23), options: makeOptions(leadMinutes: 0))
+        #expect(result?.text == "A 59分後")
+    }
+
     @Test("前日から続く進行中の予定は出す")
     func includesOngoingFromYesterday() {
         let night = makeEvent("夜勤", TestDate.make(2026, 11, 23, 22), at(10))
@@ -231,6 +247,7 @@ struct MenuBarEventTests {
     @Test("会議 URL がなければ、項目なし")
     func joinTitleWithoutURL() {
         let result = pickMenuBarEvent([makeEvent("定例", at(14), at(15))], now: at(13, 55))
+        #expect(result?.text == "定例 5分後")
         #expect(result?.joinTitle == nil)
     }
 
@@ -247,5 +264,73 @@ struct MenuBarEventTests {
     func joinTitleForAllDay() {
         let result = pickMenuBarEvent([makeAllDayEvent("出張", meetingURL: zoomURL)], now: at(10), options: makeOptions(showAllDay: true))
         #expect(result?.joinTitle == "会議に参加(出張)")
+    }
+
+    // MARK: - 絞り込みが進行中の予定・終日予定にも効く
+
+    /// 対象から外れる理由。
+    nonisolated enum ExcludeReason: CaseIterable {
+        case hiddenCalendar
+        case declined
+        case noMeetingURL
+    }
+
+    /// 理由に合わせて、対象から外れる予定と設定を作る。
+    private func makeExcluded(
+        _ reason: ExcludeReason,
+        title: String,
+        start: Date,
+        end: Date,
+        allDay: Bool
+    ) -> (event: CalendarEvent, options: MenuBarEventOptions) {
+        switch reason {
+        case .hiddenCalendar:
+            return (
+                makeEvent(title, start, end, allDay: allDay, calendarID: "h", meetingURL: zoomURL),
+                makeOptions(hiddenCalendarIDs: ["h"], showAllDay: true)
+            )
+        case .declined:
+            return (
+                makeEvent(title, start, end, allDay: allDay, meetingURL: zoomURL, declined: true),
+                makeOptions(showAllDay: true)
+            )
+        case .noMeetingURL:
+            return (
+                makeEvent(title, start, end, allDay: allDay),
+                makeOptions(meetingOnly: true, showAllDay: true)
+            )
+        }
+    }
+
+    @Test("対象から外れた進行中の予定は飛ばして、別の予定を出す", arguments: ExcludeReason.allCases)
+    func skipsExcludedOngoing(reason: ExcludeReason) {
+        let excluded = makeExcluded(reason, title: "A", start: at(13), end: at(15), allDay: false)
+        let other = makeEvent("C", at(13, 10), at(16), meetingURL: zoomURL)
+        let result = pickMenuBarEvent([excluded.event, other], now: at(13, 30), options: excluded.options)
+        #expect(result?.text == "C あと2時間30分")
+    }
+
+    @Test("対象から外れた進行中の予定しかなければ、何も出さない", arguments: ExcludeReason.allCases)
+    func excludedOngoingOnly(reason: ExcludeReason) {
+        let excluded = makeExcluded(reason, title: "A", start: at(13), end: at(15), allDay: false)
+        #expect(pickMenuBarEvent([excluded.event], now: at(13, 30), options: excluded.options) == nil)
+    }
+
+    @Test("対象から外れた終日予定は飛ばして、別の終日予定を出す", arguments: ExcludeReason.allCases)
+    func skipsExcludedAllDay(reason: ExcludeReason) {
+        let excluded = makeExcluded(
+            reason, title: "出張A", start: TestDate.make(2026, 11, 24), end: TestDate.make(2026, 11, 25), allDay: true
+        )
+        let other = makeAllDayEvent("出張B", meetingURL: zoomURL)
+        let result = pickMenuBarEvent([excluded.event, other], now: at(10), options: excluded.options)
+        #expect(result?.text == "出張B")
+    }
+
+    @Test("対象から外れた終日予定しかなければ、何も出さない", arguments: ExcludeReason.allCases)
+    func excludedAllDayOnly(reason: ExcludeReason) {
+        let excluded = makeExcluded(
+            reason, title: "出張A", start: TestDate.make(2026, 11, 24), end: TestDate.make(2026, 11, 25), allDay: true
+        )
+        #expect(pickMenuBarEvent([excluded.event], now: at(10), options: excluded.options) == nil)
     }
 }
