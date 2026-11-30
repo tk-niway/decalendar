@@ -44,3 +44,11 @@ decalendar はメニューバーに常駐するアプリなので、Dock には�
 - Xcode 26 以降で `decalendar.xcodeproj` を開いてビルドします。
 - 依存ライブラリは Swift Package Manager で取得します([Sparkle](https://sparkle-project.org/):自動アップデート)。
 - リリースの手順は [docs/RELEASING.md](docs/RELEASING.md) を参照してください。
+- ユニットテストは `decalendarTests/` にあります(Swift Testing)。Xcode の Product → Test(⌘U)、または次のコマンドで実行します。
+
+  ```bash
+  xcodebuild test -project decalendar.xcodeproj -scheme decalendar -destination "platform=macOS,arch=$(uname -m)"
+  ```
+
+- テストは日本時間(`Asia/Tokyo`)で実行します。スキームの Test の環境変数 `TZ` で固定しているので、実行する Mac のタイムゾーンによって結果は変わりません。
+- Pull Request と main への push で、GitHub Actions(Build)がビルドに続けてテストを実行します。
