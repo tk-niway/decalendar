@@ -92,7 +92,8 @@ private struct EventDetailView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.trailing, 32)
             }
-            // 24pt のボタンを、先頭の行の中央に合わせて右上に固定する(タイトルが折り返しても動かない)。
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // 行を幅いっぱいに広げ、24pt のボタンを、先頭の行の中央に合わせて右端の右上に固定する(タイトルが折り返しても動かない)。
             .overlay(alignment: .topTrailing) {
                 OpenInCalendarButton {
                     Task { await model.openInCalendar(event) }
