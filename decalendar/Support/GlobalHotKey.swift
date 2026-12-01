@@ -34,6 +34,16 @@ final class GlobalHotKey {
         )
     }
 
+    /// 登録中のキーとイベントハンドラーを外す(ハンドラーの userData は self を指すため、解放前に外す)。
+    deinit {
+        if let hotKeyRef {
+            UnregisterEventHotKey(hotKeyRef)
+        }
+        if let handlerRef {
+            RemoveEventHandler(handlerRef)
+        }
+    }
+
     /// キーの組み合わせを登録する。nil を渡すと登録を解除する。
     func register(_ shortcut: HotKeyShortcut?) throws(RegistrationError) {
         unregister()

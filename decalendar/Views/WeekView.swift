@@ -59,17 +59,30 @@ private struct WeekDayColumn: View {
                 .frame(height: headerHeight, alignment: .topLeading)
 
                 ForEach(fitted.shown) { event in
-                    if event.isAllDay {
-                        EventLabel(event: event, style: .callout)
-                            .frame(height: allDayHeight)
-                    } else {
-                        TimedEventRow(event: event)
-                            .frame(height: timedHeight, alignment: .top)
+                    let anchor = PopoverAnchor.mainEvent(id: event.id, day: date)
+                    Group {
+                        if event.isAllDay {
+                            EventLabel(event: event, style: .callout)
+                                .frame(height: allDayHeight)
+                        } else {
+                            TimedEventRow(event: event)
+                                .frame(height: timedHeight, alignment: .top)
+                        }
                     }
+                    .peekTapGesture(isEnabled: model.isPeeking) {
+                        model.showEventDetail(event, anchor: anchor)
+                    }
+                    .peekLinkPointer(isEnabled: model.isPeeking)
+                    .popoverAnchor(anchor)
                 }
                 if fitted.hiddenCount > 0 {
                     MoreLabel(count: fitted.hiddenCount, style: .callout)
                         .frame(height: moreHeight)
+                        .peekTapGesture(isEnabled: model.isPeeking) {
+                            model.showDayList(date, anchor: .more(date))
+                        }
+                        .peekLinkPointer(isEnabled: model.isPeeking)
+                        .popoverAnchor(.more(date))
                 }
             }
             .padding(Self.padding)
@@ -80,6 +93,11 @@ private struct WeekDayColumn: View {
             Rectangle().strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
         }
         .clipped()
+        // 予定と「他 N 件」以外の所のダブルクリックで、その日の新規作成(子のクリックが優先される)。
+        .peekTapGesture(count: 2, isEnabled: model.isPeeking) {
+            model.openNewEvent(on: date, anchor: .weekColumn(date))
+        }
+        .popoverAnchor(.weekColumn(date))
     }
 }
 
@@ -87,22 +105,35 @@ private struct WeekDayColumn: View {
 private struct TimedEventRow: View {
     let event: CalendarEvent
 
+    private var appearance: AttendanceAppearance {
+        AttendanceAppearance.make(myResponse: event.attendance.myResponse)
+    }
+
     var body: some View {
         HStack(alignment: .top, spacing: 6) {
-            RoundedRectangle(cornerRadius: 2)
-                .fill(event.color)
-                .frame(width: 3)
+            // 未回答は、縦の帯を破線にする。
+            if appearance == .needsReply {
+                DashedBar(color: event.color)
+            } else {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(event.color)
+                    .frame(width: 3)
+            }
             VStack(alignment: .leading, spacing: 1) {
                 Text("\(DateUtil.time(event.startDate))〜\(DateUtil.time(event.endDate))")
                     .appFont(.caption)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
+                    .strikethrough(appearance == .declined)
                 Text(event.title)
                     .appFont(.callout)
+                    .strikethrough(appearance == .declined)
                     .lineLimit(1)
             }
         }
         .padding(.vertical, 3)
         .frame(maxWidth: .infinity, alignment: .leading)
+        // 不参加は、行の中身を薄くして取り消し線を引く(帯は消さない)。
+        .opacity(appearance == .declined ? AttendanceAppearance.declinedOpacity : 1)
     }
 }

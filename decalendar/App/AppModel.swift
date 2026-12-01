@@ -30,6 +30,9 @@ final class AppModel {
         didSet { reloadEvents() }
     }
 
+    /// 予定のポップオーバーに何を出しているか、フォームの入力値などを持つ(F11)。
+    let editor = EventEditor()
+
     private(set) var interactionMode: InteractionMode = .desktop
 
     /// 配置調整モード中か(F7)。
@@ -45,6 +48,11 @@ final class AppModel {
     @ObservationIgnored private var windowController: DesktopWindowController?
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private let globalHotKey = GlobalHotKey()
+    @ObservationIgnored private var resumeTask: Task<Void, Never>?
+    /// 標準のカレンダーアプリを開く実装。テストでは差し替える。
+    @ObservationIgnored var calendarOpener: CalendarAppOpening = WorkspaceCalendarOpener()
+    /// 「カレンダーで開く」の処理を待っている間 true。二重に開かないための印。
+    @ObservationIgnored private var isOpeningInCalendar = false
 
     var today: Date { DateUtil.startOfDay(now) }
 
@@ -54,6 +62,12 @@ final class AppModel {
         let controller = DesktopWindowController(model: self)
         windowController = controller
         controller.show()
+
+        editor.onPresentationChange = { [weak self] in self?.windowController?.syncEventPopover() }
+        store.onEventsReload = { [weak self] in
+            guard let self else { return }
+            editor.storeDidReload(events: store.events, using: store)
+        }
 
         observeSystemEvents()
 
@@ -121,6 +135,176 @@ final class AppModel {
     func joinMenuBarMeeting() {
         guard let url = menuBarEvent?.meetingURL else { return }
         NSWorkspace.shared.open(url)
+    }
+
+    // MARK: - 予定の作成・変更・削除(F11)
+
+    /// 入り口の可否とキーの振り分けに使う状態。
+    var interactionState: EventInteractionRules.State {
+        EventInteractionRules.State(
+            mode: interactionMode,
+            isAccessGranted: store.access == .granted,
+            content: editor.contentKind,
+            hasConfirmation: editor.confirmation != nil,
+            canSave: currentValidation?.canSave ?? false
+        )
+    }
+
+    /// 「+」ボタンと ⌘N で新規作成を開けるか。
+    var canCreateEvent: Bool {
+        EventInteractionRules.canOpen(interactionState)
+    }
+
+    /// 新規作成で選べるカレンダー。
+    var newEventCalendarCandidates: [CalendarInfo] {
+        EventCalendarChoice.candidates(from: store.calendars, hiddenInMain: settings.hiddenCalendarIDs)
+    }
+
+    /// 今開いているフォームの検証の結果。フォームを出していなければ nil。
+    var currentValidation: EventFormLogic.Validation? {
+        guard let form = editor.form else { return nil }
+        return EventFormLogic.validate(
+            form.draft,
+            isNew: form.mode == .new,
+            candidateIDs: newEventCalendarCandidates.map(\.id)
+        )
+    }
+
+    /// 指定日の新規作成のフォームを開く。
+    func openNewEvent(on day: Date, anchor: PopoverAnchor) {
+        guard canCreateEvent else { return }
+        let calendarID = EventCalendarChoice.initialCalendarID(
+            candidates: newEventCalendarCandidates,
+            lastUsedID: settings.lastCreatedEventCalendarID,
+            systemDefaultID: store.defaultCalendarID
+        )
+        editor.openNew(EventFormLogic.newDraft(for: day, now: Date(), calendarID: calendarID), anchor: anchor)
+    }
+
+    /// 「+」ボタンと ⌘N。今日の新規作成のフォームを開く。
+    func openNewEventForToday() {
+        openNewEvent(on: today, anchor: .plusButton)
+    }
+
+    func showEventDetail(_ event: CalendarEvent, anchor: PopoverAnchor) {
+        guard canCreateEvent else { return }
+        editor.showDetail(event, anchor: anchor)
+    }
+
+    func showDayList(_ day: Date, anchor: PopoverAnchor) {
+        guard canCreateEvent else { return }
+        editor.showDayList(day, anchor: anchor)
+    }
+
+    /// 詳細の「カレンダーで開く」。標準のカレンダーアプリで予定を開き、開けたら壁紙表示に戻す(ポップオーバーも閉じる)。
+    /// 開けなかったときは、詳細を閉じずに文言を出す。
+    func openInCalendar(_ event: CalendarEvent) async {
+        guard isPeeking, !isOpeningInCalendar else { return }
+        isOpeningInCalendar = true
+        defer { isOpeningInCalendar = false }
+        let link = CalendarAppLink.eventURL(
+            itemID: event.itemID,
+            occurrenceDate: event.occurrenceDate ?? event.startDate,
+            isAllDay: event.isAllDay
+        )
+        switch await CalendarOpenFlow.run(link: link, opener: calendarOpener) {
+        case .openedEvent, .openedAppOnly:
+            endInteraction()
+        case .failed:
+            editor.showOpenFailure(for: event)
+        }
+    }
+
+    /// 「保存」ボタンと Return・⌘Return。入力を確定させてから、検証して保存する。
+    func saveEventForm() {
+        guard editor.isFormOpen else { return }
+        let commit: () -> Void = { [weak self] in
+            guard let self, let validation = currentValidation else { return }
+            let result = editor.requestSave(validation: validation, using: store)
+            if case .saved(let createdCalendarID?) = result {
+                settings.lastCreatedEventCalendarID = createdCalendarID
+            }
+        }
+        if let windowController {
+            windowController.commitPopoverEditing(then: commit)
+        } else {
+            commit()
+        }
+    }
+
+    /// 繰り返しの予定の保存で、範囲を選んだとき(nil はキャンセル)。
+    func chooseSaveSpan(_ span: EventSpan?) {
+        _ = editor.chooseSaveSpan(span, validation: currentValidation ?? .init(canSave: false, message: nil), using: store)
+    }
+
+    /// 削除の確認で、「削除」を選んだとき(nil はキャンセル)。
+    func confirmDeleteEvent(span: EventSpan?) {
+        editor.confirmDelete(span: span, using: store)
+    }
+
+    /// 新規のフォームで、選んでいるカレンダーが候補になければ選び直す。
+    func reconcileNewEventCalendar() {
+        guard let form = editor.form, form.mode == .new else { return }
+        let id = reconciledCalendarID(for: form.draft.calendarID)
+        if id != form.draft.calendarID {
+            editor.setCalendarIDAutomatically(id)
+        }
+    }
+
+    private func reconciledCalendarID(for selectedID: String?) -> String? {
+        EventCalendarChoice.reconcile(
+            selectedID: selectedID,
+            candidates: newEventCalendarCandidates,
+            lastUsedID: settings.lastCreatedEventCalendarID,
+            systemDefaultID: store.defaultCalendarID
+        )
+    }
+
+    /// キー入力を処理する。イベントを消費するなら true。
+    func handleKeyCommand(_ command: EditorKeyCommand, context: EventInteractionRules.KeyContext) -> Bool {
+        perform(EventInteractionRules.keyAction(for: command, state: interactionState, context: context))
+    }
+
+    private func perform(_ action: EventInteractionRules.KeyAction) -> Bool {
+        switch action {
+        case .passThrough:
+            return false
+        case .ignore:
+            return true
+        case .editorEscape:
+            if !editor.handleEscape() { finishInteraction() }
+            return true
+        case .finishInteraction:
+            finishInteraction()
+            return true
+        case .openNewEventForToday:
+            openNewEventForToday()
+            return true
+        case .saveForm:
+            saveEventForm()
+            return true
+        }
+    }
+
+    /// ポップオーバーの位置の基準になるビューの矩形。
+    func setPopoverAnchorRects(_ rects: [PopoverAnchor: CGRect]) {
+        windowController?.setPopoverAnchorRects(rects)
+    }
+
+    /// 最前面に出して配置が落ち着いたら、下書きのフォームを開き直す。
+    private func scheduleResumeDraft() {
+        resumeTask?.cancel()
+        resumeTask = Task { [weak self] in
+            // タイトルバーが出て配置が落ち着くのを待つ(表示の動き 0.18 秒より長くする)。
+            try? await Task.sleep(for: .milliseconds(250))
+            guard let self, !Task.isCancelled, isPeeking else { return }
+            editor.resume(
+                canEdit: store.access == .granted,
+                writer: store,
+                events: store.events,
+                reconcileCalendar: { self.reconciledCalendarID(for: $0) }
+            )
+        }
     }
 
     /// メインカレンダー、ミニカレンダー、今後の予定一覧をすべて含む期間。
@@ -195,7 +379,9 @@ final class AppModel {
     func beginAdjusting() {
         guard !isAdjusting else { return }
         if isPeeking {
-            // 最前面表示中なら、そのまま配置調整モードに切り替える。
+            // 最前面表示中なら、そのまま配置調整モードに切り替える(ポップオーバーは閉じ、フォームは下書きにする)。
+            resumeTask?.cancel()
+            editor.suspend()
             interactionMode = .adjusting
             return
         }
@@ -208,6 +394,7 @@ final class AppModel {
         guard interactionMode == .desktop else { return }
         interactionMode = .peek
         windowController?.beginInteraction()
+        scheduleResumeDraft()
     }
 
     /// ホットキーを押したとき。通常時なら最前面に表示し、最前面表示中や配置調整中なら壁紙レイヤーに戻す。
@@ -222,8 +409,11 @@ final class AppModel {
     /// 最前面表示・配置調整を終えて壁紙レイヤーに戻す(ほかのアプリをクリックしたときなど)。
     func endInteraction() {
         guard isInteractive else { return }
+        resumeTask?.cancel()
         let wasAdjusting = isAdjusting
+        // 先に壁紙表示にしてから下書きにする(ポップオーバーを閉じたときに本体のウインドウをキーに戻さないため)。
         interactionMode = .desktop
+        editor.suspend()
         windowController?.endInteraction(savePlacement: wasAdjusting)
     }
 

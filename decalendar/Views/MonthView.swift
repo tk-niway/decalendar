@@ -71,13 +71,24 @@ private struct MonthDayCell: View {
             .frame(height: headerHeight)
 
             ForEach(fitted.shown) { event in
+                let anchor = PopoverAnchor.mainEvent(id: event.id, day: date)
                 EventLabel(event: event)
                     .padding(.vertical, 1)
                     .frame(height: lineHeight)
+                    .peekTapGesture(isEnabled: model.isPeeking) {
+                        model.showEventDetail(event, anchor: anchor)
+                    }
+                    .peekLinkPointer(isEnabled: model.isPeeking)
+                    .popoverAnchor(anchor)
             }
             if fitted.hiddenCount > 0 {
                 MoreLabel(count: fitted.hiddenCount)
                     .frame(height: lineHeight)
+                    .peekTapGesture(isEnabled: model.isPeeking) {
+                        model.showDayList(date, anchor: .more(date))
+                    }
+                    .peekLinkPointer(isEnabled: model.isPeeking)
+                    .popoverAnchor(.more(date))
             }
         }
         .padding(Self.padding)
@@ -88,5 +99,10 @@ private struct MonthDayCell: View {
             Rectangle().strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
         }
         .clipped()
+        // 予定と「他 N 件」以外の所のダブルクリックで、その日の新規作成(子のクリックが優先される)。
+        .peekTapGesture(count: 2, isEnabled: model.isPeeking) {
+            model.openNewEvent(on: date, anchor: .monthCell(date))
+        }
+        .popoverAnchor(.monthCell(date))
     }
 }

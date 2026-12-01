@@ -8,28 +8,63 @@ struct EventLabel: View {
 
     @Environment(\.fontScale) private var scale
 
+    private var appearance: AttendanceAppearance {
+        AttendanceAppearance.make(myResponse: event.attendance.myResponse)
+    }
+
     var body: some View {
+        content
+            // 不参加は、行の中身を薄くして取り消し線を引く。
+            .opacity(appearance == .declined ? AttendanceAppearance.declinedOpacity : 1)
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if event.isAllDay {
             Text(event.title)
                 .appFont(style)
+                .strikethrough(appearance == .declined)
                 .lineLimit(1)
                 .padding(.horizontal, 4)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(event.color.opacity(0.35), in: .rect(cornerRadius: 4))
+                .background {
+                    // 未回答は、帯の塗りをやめて破線の枠にする。
+                    if appearance == .needsReply {
+                        RoundedRectangle(cornerRadius: 4)
+                            .strokeBorder(event.color, style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+                    } else {
+                        RoundedRectangle(cornerRadius: 4).fill(event.color.opacity(0.35))
+                    }
+                }
         } else {
             HStack(spacing: 4) {
-                Circle()
-                    .fill(event.color)
-                    .frame(width: 6 * scale, height: 6 * scale)
+                dot
                 Text(timeText)
                     .appFont(style)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
+                    .strikethrough(appearance == .declined)
                 Text(event.title)
                     .appFont(style)
+                    .strikethrough(appearance == .declined)
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// 色の点。未回答は中抜きの丸にする(大きさは変えない)。
+    @ViewBuilder
+    private var dot: some View {
+        let size = 6 * scale
+        if appearance == .needsReply {
+            Circle()
+                .strokeBorder(event.color, lineWidth: 1.5 * scale)
+                .frame(width: size, height: size)
+        } else {
+            Circle()
+                .fill(event.color)
+                .frame(width: size, height: size)
         }
     }
 
@@ -49,5 +84,20 @@ struct MoreLabel: View {
             .appFont(style)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension View {
+    /// 最前面表示中だけ反応するタップ。行の幅全体で押せるようにする。
+    /// 壁紙表示・配置調整モードでは無効にして、クリックをこれまでどおりに扱う。
+    func peekTapGesture(count: Int = 1, isEnabled: Bool, perform action: @escaping () -> Void) -> some View {
+        contentShape(Rectangle())
+            .gesture(TapGesture(count: count).onEnded { action() }, including: isEnabled ? .all : .subviews)
+    }
+
+    /// 最前面表示中だけ、マウスを乗せたときのカーソルを指の形(クリックできることを表す形)にする。
+    /// 壁紙表示・配置調整モードでは既定のカーソルのままにする。`peekTapGesture` の外側に付け、行の幅全体で効かせる。
+    func peekLinkPointer(isEnabled: Bool) -> some View {
+        pointerStyle(isEnabled ? .link : nil)
     }
 }
