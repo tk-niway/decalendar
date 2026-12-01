@@ -105,22 +105,35 @@ private struct WeekDayColumn: View {
 private struct TimedEventRow: View {
     let event: CalendarEvent
 
+    private var appearance: AttendanceAppearance {
+        AttendanceAppearance.make(myResponse: event.attendance.myResponse)
+    }
+
     var body: some View {
         HStack(alignment: .top, spacing: 6) {
-            RoundedRectangle(cornerRadius: 2)
-                .fill(event.color)
-                .frame(width: 3)
+            // 未回答は、縦の帯を破線にする。
+            if appearance == .needsReply {
+                DashedBar(color: event.color)
+            } else {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(event.color)
+                    .frame(width: 3)
+            }
             VStack(alignment: .leading, spacing: 1) {
                 Text("\(DateUtil.time(event.startDate))〜\(DateUtil.time(event.endDate))")
                     .appFont(.caption)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
+                    .strikethrough(appearance == .declined)
                 Text(event.title)
                     .appFont(.callout)
+                    .strikethrough(appearance == .declined)
                     .lineLimit(1)
             }
         }
         .padding(.vertical, 3)
         .frame(maxWidth: .infinity, alignment: .leading)
+        // 不参加は、行の中身を薄くして取り消し線を引く(帯は消さない)。
+        .opacity(appearance == .declined ? AttendanceAppearance.declinedOpacity : 1)
     }
 }

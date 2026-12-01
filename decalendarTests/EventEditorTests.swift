@@ -579,4 +579,37 @@ struct EventEditorTests {
         editor.storeDidReload(events: [moved], using: writer)
         #expect(editor.presentation?.anchor == .upcomingEvent(id: "new-id", day: day))
     }
+
+    // MARK: - 出欠・カレンダーで開く
+
+    @Test("詳細を出している間に出欠だけが変わった予定が来たら、詳細が差し替わる")
+    func detailFollowsAttendanceChange() {
+        let before = makeEvent("会議", dec(3, 15), dec(3, 16), calendarID: "work", id: "e1", itemID: "item",
+                               attendance: EventAttendance(attendees: [], myResponse: .noReply))
+        let after = makeEvent("会議", dec(3, 15), dec(3, 16), calendarID: "work", id: "e1", itemID: "item",
+                              attendance: EventAttendance(attendees: [], myResponse: .accepted))
+        editor.showDetail(before, anchor: .mainEvent(id: "e1", day: day))
+        editor.storeDidReload(events: [after], using: writer)
+        #expect(editor.contentKind == .detail)
+        guard case .detail(let shown) = editor.presentation?.content else {
+            Issue.record("詳細が閉じた")
+            return
+        }
+        #expect(shown.attendance.myResponse == .accepted)
+    }
+
+    @Test("カレンダーを開けなかったときは、文言が出て、詳細は閉じない")
+    func openFailureShowsMessage() {
+        let event = plainEvent()
+        editor.showDetail(event, anchor: .mainEvent(id: "e1", day: day))
+        editor.showOpenFailure(for: event)
+        #expect(editor.errorMessage == "カレンダーを開けませんでした")
+        #expect(editor.contentKind == .detail)
+    }
+
+    @Test("詳細を出していなければ、開けなかった文言は出さない")
+    func openFailureWithoutDetail() {
+        editor.showOpenFailure(for: plainEvent())
+        #expect(editor.errorMessage == nil)
+    }
 }

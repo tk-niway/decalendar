@@ -15,8 +15,13 @@ enum EditRestriction: Hashable {
         organizerIsCurrentUser: Bool?
     ) -> EditRestriction {
         if !allowsContentModifications { return .readOnlyCalendar }
-        if hasAttendees && organizerIsCurrentUser != true { return .invitation }
+        if isInvitation(hasAttendees: hasAttendees, organizerIsCurrentUser: organizerIsCurrentUser) { return .invitation }
         return .none
+    }
+
+    /// 招待された予定か。参加者がいて、主催者が自分でない(主催者が取れないときも含む)。
+    static func isInvitation(hasAttendees: Bool, organizerIsCurrentUser: Bool?) -> Bool {
+        hasAttendees && organizerIsCurrentUser != true
     }
 
     /// 詳細に出す理由。変更できるときは nil。
