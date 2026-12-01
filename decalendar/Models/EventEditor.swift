@@ -42,6 +42,7 @@ final class EventEditor {
 
     static let saveFailedMessage = "保存できませんでした"
     static let deleteFailedMessage = "削除できませんでした"
+    static let openCalendarFailedMessage = "カレンダーを開けませんでした"
 
     /// 今出しているもの。代入のたびに(同じ値でも)`onPresentationChange` を呼ぶ。
     private(set) var presentation: Presentation? {
@@ -227,6 +228,15 @@ final class EventEditor {
         } catch {
             errorMessage = Self.deleteFailedMessage
         }
+    }
+
+    // MARK: - カレンダーで開く
+
+    /// 開こうとした予定の詳細を、まだ出しているときだけ、カレンダーを開けなかった文言を出す(詳細は閉じない)。
+    func showOpenFailure(for event: CalendarEvent) {
+        guard case .detail(let current) = presentation?.content,
+              current.occurrenceKey == event.occurrenceKey else { return }
+        errorMessage = Self.openCalendarFailedMessage
     }
 
     // MARK: - キャンセル

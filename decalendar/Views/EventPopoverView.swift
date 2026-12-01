@@ -14,7 +14,9 @@ struct EventPopoverView: View {
             case .dayList(let day):
                 EventDayListView(model: model, day: day)
             case .detail(let event):
+                // 別の予定に切り替わったら、参加者の欄を畳む。
                 EventDetailView(model: model, event: event)
+                    .id(event.occurrenceKey)
             case .form(let form):
                 EventFormView(model: model, form: form)
             case nil:
@@ -75,6 +77,9 @@ private struct EventDetailView: View {
     let model: AppModel
     let event: CalendarEvent
 
+    /// 参加者の欄を開いているか。詳細を出すたびに畳んだ状態から始める(保存しない)。
+    @State private var isAttendeesExpanded = false
+
     var body: some View {
         let editor = model.editor
         let isEditable = event.editRestriction == .none
@@ -85,6 +90,15 @@ private struct EventDetailView: View {
                 Text(event.title)
                     .font(.headline)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.trailing, 32)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // 行を幅いっぱいに広げ、24pt のボタンを、先頭の行の中央に合わせて右端の右上に固定する(タイトルが折り返しても動かない)。
+            .overlay(alignment: .topTrailing) {
+                OpenInCalendarButton {
+                    Task { await model.openInCalendar(event) }
+                }
+                .offset(y: -4)
             }
             Text(EventDateText.make(start: event.startDate, end: event.endDate, isAllDay: event.isAllDay))
             if event.isRecurring {
@@ -96,9 +110,15 @@ private struct EventDetailView: View {
                 Text(calendarName)
                     .foregroundStyle(.secondary)
             }
+            if let response = event.attendance.myResponse {
+                OwnAttendanceRow(response: response)
+            }
             if let location = event.location, !location.isEmpty {
                 Text(location)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+            if event.attendance.count > 0 {
+                AttendeeSectionView(attendance: event.attendance, isExpanded: $isAttendeesExpanded)
             }
             if let notes = event.notes.map({ NoteText.plain($0) }), !notes.isEmpty {
                 HeightLimitedScrollView(maxHeight: 160) {
@@ -203,7 +223,7 @@ struct ConfirmationBar: View {
 // MARK: - 補助
 
 /// 中身の高さに合わせ、`maxHeight` を超えたらスクロールする。
-private struct HeightLimitedScrollView<Content: View>: View {
+struct HeightLimitedScrollView<Content: View>: View {
     let maxHeight: CGFloat
     @ViewBuilder let content: Content
 

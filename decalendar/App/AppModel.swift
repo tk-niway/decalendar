@@ -49,6 +49,10 @@ final class AppModel {
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private let globalHotKey = GlobalHotKey()
     @ObservationIgnored private var resumeTask: Task<Void, Never>?
+    /// 標準のカレンダーアプリを開く実装。テストでは差し替える。
+    @ObservationIgnored var calendarOpener: CalendarAppOpening = WorkspaceCalendarOpener()
+    /// 「カレンダーで開く」の処理を待っている間 true。二重に開かないための印。
+    @ObservationIgnored private var isOpeningInCalendar = false
 
     var today: Date { DateUtil.startOfDay(now) }
 
@@ -190,6 +194,25 @@ final class AppModel {
     func showDayList(_ day: Date, anchor: PopoverAnchor) {
         guard canCreateEvent else { return }
         editor.showDayList(day, anchor: anchor)
+    }
+
+    /// 詳細の「カレンダーで開く」。標準のカレンダーアプリで予定を開き、開けたら壁紙表示に戻す(ポップオーバーも閉じる)。
+    /// 開けなかったときは、詳細を閉じずに文言を出す。
+    func openInCalendar(_ event: CalendarEvent) async {
+        guard isPeeking, !isOpeningInCalendar else { return }
+        isOpeningInCalendar = true
+        defer { isOpeningInCalendar = false }
+        let link = CalendarAppLink.eventURL(
+            itemID: event.itemID,
+            occurrenceDate: event.occurrenceDate ?? event.startDate,
+            isAllDay: event.isAllDay
+        )
+        switch await CalendarOpenFlow.run(link: link, opener: calendarOpener) {
+        case .openedEvent, .openedAppOnly:
+            endInteraction()
+        case .failed:
+            editor.showOpenFailure(for: event)
+        }
     }
 
     /// 「保存」ボタンと Return・⌘Return。入力を確定させてから、検証して保存する。

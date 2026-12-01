@@ -29,6 +29,8 @@ struct CalendarEvent: Identifiable, Hashable {
     let sourceTitle: String
     /// 変更・削除できない理由。
     let editRestriction: EditRestriction
+    /// 参加者と、自分の出欠。
+    let attendance: EventAttendance
 
     init(
         id: String,
@@ -48,7 +50,8 @@ struct CalendarEvent: Identifiable, Hashable {
         notes: String? = nil,
         calendarTitle: String = "",
         sourceTitle: String = "",
-        editRestriction: EditRestriction = .none
+        editRestriction: EditRestriction = .none,
+        attendance: EventAttendance = .none
     ) {
         self.id = id
         self.title = title
@@ -68,6 +71,7 @@ struct CalendarEvent: Identifiable, Hashable {
         self.calendarTitle = calendarTitle
         self.sourceTitle = sourceTitle
         self.editRestriction = editRestriction
+        self.attendance = attendance
     }
 
     init(_ event: EKEvent) {
@@ -93,6 +97,11 @@ struct CalendarEvent: Identifiable, Hashable {
         editRestriction = EditRestriction.make(
             allowsContentModifications: event.calendar.allowsContentModifications,
             hasAttendees: !(event.attendees ?? []).isEmpty,
+            organizerIsCurrentUser: event.organizer?.isCurrentUser
+        )
+        attendance = EventAttendance.make(
+            attendees: (event.attendees ?? []).map { ParticipantSnapshot($0) },
+            organizer: event.organizer.map { ParticipantSnapshot($0) },
             organizerIsCurrentUser: event.organizer?.isCurrentUser
         )
     }
