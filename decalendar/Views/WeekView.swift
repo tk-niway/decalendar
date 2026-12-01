@@ -59,17 +59,30 @@ private struct WeekDayColumn: View {
                 .frame(height: headerHeight, alignment: .topLeading)
 
                 ForEach(fitted.shown) { event in
-                    if event.isAllDay {
-                        EventLabel(event: event, style: .callout)
-                            .frame(height: allDayHeight)
-                    } else {
-                        TimedEventRow(event: event)
-                            .frame(height: timedHeight, alignment: .top)
+                    let anchor = PopoverAnchor.mainEvent(id: event.id, day: date)
+                    Group {
+                        if event.isAllDay {
+                            EventLabel(event: event, style: .callout)
+                                .frame(height: allDayHeight)
+                        } else {
+                            TimedEventRow(event: event)
+                                .frame(height: timedHeight, alignment: .top)
+                        }
                     }
+                    .peekTapGesture(isEnabled: model.isPeeking) {
+                        model.showEventDetail(event, anchor: anchor)
+                    }
+                    .peekLinkPointer(isEnabled: model.isPeeking)
+                    .popoverAnchor(anchor)
                 }
                 if fitted.hiddenCount > 0 {
                     MoreLabel(count: fitted.hiddenCount, style: .callout)
                         .frame(height: moreHeight)
+                        .peekTapGesture(isEnabled: model.isPeeking) {
+                            model.showDayList(date, anchor: .more(date))
+                        }
+                        .peekLinkPointer(isEnabled: model.isPeeking)
+                        .popoverAnchor(.more(date))
                 }
             }
             .padding(Self.padding)
@@ -80,6 +93,11 @@ private struct WeekDayColumn: View {
             Rectangle().strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
         }
         .clipped()
+        // 予定と「他 N 件」以外の所のダブルクリックで、その日の新規作成(子のクリックが優先される)。
+        .peekTapGesture(count: 2, isEnabled: model.isPeeking) {
+            model.openNewEvent(on: date, anchor: .weekColumn(date))
+        }
+        .popoverAnchor(.weekColumn(date))
     }
 }
 

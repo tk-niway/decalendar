@@ -6,6 +6,8 @@ struct SidebarView: View {
 
     @State private var upcomingScrollPosition = ScrollPosition(edge: .top)
     @State private var upcomingScrollGeometry: ScrollGeometry?
+    /// 今後の予定の一覧の、見えている範囲(ウインドウ座標)。ポップオーバーの位置の基準を、見えている範囲に収めるために使う。
+    @State private var upcomingViewport: CGRect = .zero
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -26,6 +28,14 @@ struct SidebarView: View {
             .scrollIndicators(.never)
             .onScrollGeometryChange(for: ScrollGeometry.self, of: { $0 }) { _, geometry in
                 upcomingScrollGeometry = geometry
+            }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { upcomingViewport = $0 }
+            // スクロールで見えなくなった行は、ポップオーバーの位置の基準から外し、一部だけ見えている行は見えている部分に切り詰める。
+            .transformPreference(PopoverAnchorFramesKey.self) { [upcomingViewport] frames in
+                frames = frames.compactMapValues { frame in
+                    let visible = frame.intersection(upcomingViewport)
+                    return visible.isNull || visible.isEmpty ? nil : visible
+                }
             }
             .onChange(of: model.isInteractive) { _, isInteractive in
                 if !isInteractive {
@@ -160,7 +170,13 @@ private struct UpcomingListView: View {
                         }
                     }
                     ForEach(section.events) { event in
+                        let anchor = PopoverAnchor.upcomingEvent(id: event.id, day: section.date)
                         EventLabel(event: event, style: .callout, showsEndTime: true)
+                            .peekTapGesture(isEnabled: model.isPeeking) {
+                                model.showEventDetail(event, anchor: anchor)
+                            }
+                            .peekLinkPointer(isEnabled: model.isPeeking)
+                            .popoverAnchor(anchor)
                     }
                 }
             }

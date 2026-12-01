@@ -15,6 +15,21 @@ struct CalendarEvent: Identifiable, Hashable {
     /// 自分が辞退した予定か(F9)。
     var isDeclined = false
 
+    /// `calendarItemIdentifier`。繰り返しの予定の各回は同じ値を共有する。
+    let itemID: String
+    /// 繰り返しの予定(個別に変更済みの回を含む)か。
+    let isRecurring: Bool
+    /// 繰り返しの予定のとき、その回の元の開始日時。ほかで動かしても変わらない。
+    let occurrenceDate: Date?
+    /// 元のタイトル。ないときは ""(`title` は表示用で、ないときは「(タイトルなし)」)。
+    let editableTitle: String
+    let location: String?
+    let notes: String?
+    let calendarTitle: String
+    let sourceTitle: String
+    /// 変更・削除できない理由。
+    let editRestriction: EditRestriction
+
     init(
         id: String,
         title: String,
@@ -24,7 +39,16 @@ struct CalendarEvent: Identifiable, Hashable {
         color: Color,
         calendarID: String,
         meetingURL: URL? = nil,
-        isDeclined: Bool = false
+        isDeclined: Bool = false,
+        itemID: String? = nil,
+        isRecurring: Bool = false,
+        occurrenceDate: Date? = nil,
+        editableTitle: String? = nil,
+        location: String? = nil,
+        notes: String? = nil,
+        calendarTitle: String = "",
+        sourceTitle: String = "",
+        editRestriction: EditRestriction = .none
     ) {
         self.id = id
         self.title = title
@@ -35,6 +59,15 @@ struct CalendarEvent: Identifiable, Hashable {
         self.calendarID = calendarID
         self.meetingURL = meetingURL
         self.isDeclined = isDeclined
+        self.itemID = itemID ?? id
+        self.isRecurring = isRecurring
+        self.occurrenceDate = occurrenceDate
+        self.editableTitle = editableTitle ?? title
+        self.location = location
+        self.notes = notes
+        self.calendarTitle = calendarTitle
+        self.sourceTitle = sourceTitle
+        self.editRestriction = editRestriction
     }
 
     init(_ event: EKEvent) {
@@ -49,6 +82,39 @@ struct CalendarEvent: Identifiable, Hashable {
         calendarID = event.calendar.calendarIdentifier
         meetingURL = MeetingURL.find(in: [event.url?.absoluteString, event.location, event.notes])
         isDeclined = event.attendees?.first(where: \.isCurrentUser)?.participantStatus == .declined
+        itemID = event.calendarItemIdentifier
+        isRecurring = event.hasRecurrenceRules || event.isDetached
+        occurrenceDate = isRecurring ? event.occurrenceDate : nil
+        editableTitle = event.title ?? ""
+        location = event.location
+        notes = event.notes
+        calendarTitle = event.calendar.title
+        sourceTitle = event.calendar.source?.title ?? "その他"
+        editRestriction = EditRestriction.make(
+            allowsContentModifications: event.calendar.allowsContentModifications,
+            hasAttendees: !(event.attendees ?? []).isEmpty,
+            organizerIsCurrentUser: event.organizer?.isCurrentUser
+        )
+    }
+
+    /// 書き込みで予定を特定する情報。
+    var ref: EventRef {
+        EventRef(
+            itemID: itemID,
+            isRecurring: isRecurring,
+            occurrenceDate: occurrenceDate,
+            startDate: startDate,
+            endDate: endDate,
+            calendarID: calendarID
+        )
+    }
+
+    /// 同じ予定(繰り返しなら同じ回)を指す値。開始時刻がほかで変わっても同じになる(`id` は開始時刻を含むので変わる)。
+    var occurrenceKey: String {
+        if isRecurring, let occurrenceDate {
+            return "\(itemID)-\(occurrenceDate.timeIntervalSince1970)"
+        }
+        return itemID
     }
 }
 
@@ -58,4 +124,6 @@ struct CalendarInfo: Identifiable, Hashable {
     let title: String
     let sourceTitle: String
     let color: Color
+    /// 予定を書き込めるカレンダーか。
+    let isWritable: Bool
 }

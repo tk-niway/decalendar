@@ -42,6 +42,7 @@ final class AppSettings {
         static let fontScale = "fontScale"
         static let hotKey = "hotKey"
         static let hotKeyCleared = "hotKeyCleared"
+        static let lastCreatedEventCalendarID = "lastCreatedEventCalendarID"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -130,8 +131,20 @@ final class AppSettings {
         }
     }
 
+    /// 前回の新規作成で使ったカレンダーの識別子。新規の保存に成功したときに保存する。
+    var lastCreatedEventCalendarID: String? {
+        didSet {
+            if let lastCreatedEventCalendarID {
+                defaults.set(lastCreatedEventCalendarID, forKey: Keys.lastCreatedEventCalendarID)
+            } else {
+                defaults.removeObject(forKey: Keys.lastCreatedEventCalendarID)
+            }
+        }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        lastCreatedEventCalendarID = defaults.string(forKey: Keys.lastCreatedEventCalendarID)
         displayMode = defaults.string(forKey: Keys.displayMode).flatMap(DisplayMode.init(rawValue:)) ?? .month
         let storedHidden = Set(defaults.stringArray(forKey: Keys.hiddenCalendarIDs) ?? [])
         hiddenCalendarIDs = storedHidden

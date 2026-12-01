@@ -2,9 +2,9 @@ import EventKit
 import Observation
 import SwiftUI
 
-/// EventKit から予定と祝日を読み込む(F1, F6)。読み取り専用。
+/// EventKit から予定と祝日を読み込み、予定の作成・変更・削除を書き込む(F1, F6)。
 @Observable
-final class CalendarStore {
+final class CalendarStore: CalendarWriting {
     enum Access {
         case notDetermined
         case granted
@@ -24,6 +24,9 @@ final class CalendarStore {
 
     /// 祝日カレンダーごとの祝日。外側のキーはカレンダーの識別子、内側のキーはその日の 0 時。
     private(set) var holidays: [String: [Date: String]] = [:]
+
+    /// `reload(range:)` を終えるたびに呼ぶ(アクセスがなく早期に抜けたときも)。
+    @ObservationIgnored var onEventsReload: (() -> Void)?
 
     @ObservationIgnored private let eventStore = EKEventStore()
     @ObservationIgnored private var lastRange: DateInterval?
@@ -76,6 +79,7 @@ final class CalendarStore {
     // MARK: - 読み込み
 
     func reload(range: DateInterval) {
+        defer { onEventsReload?() }
         lastRange = range
 
         guard access == .granted else {
@@ -106,7 +110,8 @@ final class CalendarStore {
                     id: $0.calendarIdentifier,
                     title: $0.title,
                     sourceTitle: $0.source?.title ?? "その他",
-                    color: Color(cgColor: $0.cgColor)
+                    color: Color(cgColor: $0.cgColor),
+                    isWritable: $0.allowsContentModifications
                 )
             }
             .sorted { ($0.sourceTitle, $0.title) < ($1.sourceTitle, $1.title) }
@@ -115,6 +120,11 @@ final class CalendarStore {
     private func reloadLastRange() {
         guard let lastRange else { return }
         reload(range: lastRange)
+    }
+
+    /// macOS の既定のカレンダー(新規の予定の登録先)の識別子。
+    var defaultCalendarID: String? {
+        eventStore.defaultCalendarForNewEvents?.calendarIdentifier
     }
 
     private func fetchEvents(in range: DateInterval, calendars: [EKCalendar]) -> [EKEvent] {
@@ -144,5 +154,117 @@ final class CalendarStore {
         if title.contains("祝日") { return true }
         return title.localizedCaseInsensitiveContains("holiday")
             && title.localizedCaseInsensitiveContains("japan")
+    }
+
+    // MARK: - 書き込み
+
+    /// 予定がまだ EventKit にあるか。
+    func eventExists(_ ref: EventRef) -> Bool {
+        access == .granted && findEvent(ref) != nil
+    }
+
+    func createEvent(_ values: EventValues, calendarID: String) throws {
+        guard access == .granted else { throw CalendarWriteError.notAuthorized }
+        guard let calendar = eventStore.calendar(withIdentifier: calendarID), calendar.allowsContentModifications else {
+            throw CalendarWriteError.noCalendar
+        }
+        let event = EKEvent(eventStore: eventStore)
+        event.calendar = calendar
+        assign(values, fields: [.title, .isAllDay, .dates, .location, .notes], to: event)
+        try commit {
+            try eventStore.save(event, span: .thisEvent, commit: true)
+        }
+    }
+
+    func updateEvent(_ ref: EventRef, with values: EventValues, span: EventSpan) throws {
+        guard access == .granted else { throw CalendarWriteError.notAuthorized }
+        guard let event = findEvent(ref) else { throw CalendarWriteError.notFound }
+        apply(values, to: event)
+        try commit {
+            try eventStore.save(event, span: ref.isRecurring ? span.ekSpan : .thisEvent, commit: true)
+        }
+    }
+
+    func deleteEvent(_ ref: EventRef, span: EventSpan) throws {
+        guard access == .granted else { throw CalendarWriteError.notAuthorized }
+        guard let event = findEvent(ref) else { throw CalendarWriteError.notFound }
+        try commit {
+            try eventStore.remove(event, span: ref.isRecurring ? span.ekSpan : .thisEvent, commit: true)
+        }
+    }
+
+    /// 書き込みを行い、成功したら表示をすぐ更新する(`EKEventStoreChanged` の到着を待たない)。
+    /// 失敗したら、保存されなかった変更を捨てる。
+    private func commit(_ write: () throws -> Void) throws {
+        do {
+            try write()
+        } catch {
+            eventStore.reset()
+            throw error
+        }
+        reloadLastRange()
+    }
+
+    /// 繰り返しでない予定は識別子で、繰り返しの予定は回の元の開始日時で探す。
+    private func findEvent(_ ref: EventRef) -> EKEvent? {
+        guard ref.isRecurring, let occurrenceDate = ref.occurrenceDate else {
+            return eventStore.calendarItem(withIdentifier: ref.itemID) as? EKEvent
+        }
+        // calendarItem(withIdentifier:) は先頭の回を返すので使えない。
+        guard let calendar = eventStore.calendar(withIdentifier: ref.calendarID) else { return nil }
+        let range = EventSearchRange.forOccurrence(
+            occurrenceDate: occurrenceDate,
+            startDate: ref.startDate,
+            endDate: ref.endDate
+        )
+        let predicate = eventStore.predicateForEvents(withStart: range.start, end: range.end, calendars: [calendar])
+        return eventStore.events(matching: predicate).first {
+            $0.calendarItemIdentifier == ref.itemID && $0.occurrenceDate == occurrenceDate
+        }
+    }
+
+    private func currentValues(of event: EKEvent) -> EventValues {
+        EventValues(
+            title: event.title ?? "",
+            isAllDay: event.isAllDay,
+            startDate: event.startDate,
+            endDate: event.endDate,
+            location: event.location.flatMap { $0.isEmpty ? nil : $0 },
+            notes: event.notes.flatMap { $0.isEmpty ? nil : $0 }
+        )
+    }
+
+    /// 今の値と違う項目だけを代入する。
+    private func apply(_ values: EventValues, to event: EKEvent) {
+        let fields = EventFieldDiff.changes(current: currentValues(of: event), desired: values)
+        assign(values, fields: fields, to: event)
+    }
+
+    /// 終日の切り替え、日時、そのほかの順に代入する(終日の代入で EventKit が日時を丸め直すのを、後の日時の代入で上書きするため)。
+    private func assign(_ values: EventValues, fields: Set<EventField>, to event: EKEvent) {
+        if fields.contains(.isAllDay) { event.isAllDay = values.isAllDay }
+        if fields.contains(.dates) {
+            event.startDate = values.startDate
+            event.endDate = values.endDate
+        }
+        if fields.contains(.title) { event.title = values.title }
+        if fields.contains(.location) { event.location = values.location }
+        if fields.contains(.notes) { event.notes = values.notes }
+    }
+}
+
+/// 予定の書き込みの失敗。
+enum CalendarWriteError: Error {
+    case notAuthorized
+    case notFound
+    case noCalendar
+}
+
+private extension EventSpan {
+    var ekSpan: EKSpan {
+        switch self {
+        case .thisEvent: .thisEvent
+        case .futureEvents: .futureEvents
+        }
     }
 }
