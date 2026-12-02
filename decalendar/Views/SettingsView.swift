@@ -35,6 +35,8 @@ struct SettingsView: View {
             MenuBarSettingsPane(settings: model.settings)
         case .upcoming:
             UpcomingSettingsPane(settings: model.settings)
+        case .ai:
+            AIIntegrationSettingsPane(model: model)
         }
     }
 }
@@ -45,6 +47,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable {
     case calendars
     case menuBar
     case upcoming
+    case ai
 
     var id: Self { self }
 
@@ -55,6 +58,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable {
         case .calendars: "カレンダー"
         case .menuBar: "メニューバー"
         case .upcoming: "今後の予定"
+        case .ai: "AI 連携"
         }
     }
 
@@ -65,6 +69,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable {
         case .calendars: "calendar"
         case .menuBar: "menubar.rectangle"
         case .upcoming: "list.bullet"
+        case .ai: "sparkles"
         }
     }
 }

@@ -4,7 +4,7 @@ import SwiftUI
 
 /// EventKit から予定と祝日を読み込み、予定の作成・変更・削除を書き込む(F1, F6)。
 @Observable
-final class CalendarStore: CalendarWriting {
+final class CalendarStore: CalendarWriting, MCPCalendarSource {
     enum Access {
         case notDetermined
         case granted
@@ -164,6 +164,15 @@ final class CalendarStore: CalendarWriting {
     }
 
     func createEvent(_ values: EventValues, calendarID: String) throws {
+        _ = try saveNewEvent(values, calendarID: calendarID)
+    }
+
+    func updateEvent(_ ref: EventRef, with values: EventValues, span: EventSpan) throws {
+        _ = try saveUpdatedEvent(ref, with: values, span: span)
+    }
+
+    /// 予定を作って保存し、保存した `EKEvent` を返す(F11。AI 連携 F12 は、返った値から結果を作る)。
+    private func saveNewEvent(_ values: EventValues, calendarID: String) throws -> EKEvent {
         guard access == .granted else { throw CalendarWriteError.notAuthorized }
         guard let calendar = eventStore.calendar(withIdentifier: calendarID), calendar.allowsContentModifications else {
             throw CalendarWriteError.noCalendar
@@ -174,15 +183,18 @@ final class CalendarStore: CalendarWriting {
         try commit {
             try eventStore.save(event, span: .thisEvent, commit: true)
         }
+        return event
     }
 
-    func updateEvent(_ ref: EventRef, with values: EventValues, span: EventSpan) throws {
+    /// 予定を変えて保存し、保存した `EKEvent` を返す。
+    private func saveUpdatedEvent(_ ref: EventRef, with values: EventValues, span: EventSpan) throws -> EKEvent {
         guard access == .granted else { throw CalendarWriteError.notAuthorized }
         guard let event = findEvent(ref) else { throw CalendarWriteError.notFound }
         apply(values, to: event)
         try commit {
             try eventStore.save(event, span: ref.isRecurring ? span.ekSpan : .thisEvent, commit: true)
         }
+        return event
     }
 
     func deleteEvent(_ ref: EventRef, span: EventSpan) throws {
@@ -260,11 +272,84 @@ enum CalendarWriteError: Error {
     case noCalendar
 }
 
+extension CalendarWriteError: LocalizedError {
+    var errorDescription: String? {
+        switch self {
+        case .notAuthorized: "カレンダーへのアクセスが許可されていません"
+        case .notFound: "予定が見つかりません"
+        case .noCalendar: "カレンダーが見つかりません"
+        }
+    }
+}
+
 private extension EventSpan {
     var ekSpan: EKSpan {
         switch self {
         case .thisEvent: .thisEvent
         case .futureEvents: .futureEvents
         }
+    }
+}
+
+// MARK: - AI 連携(F12)
+
+extension CalendarStore {
+    /// 祝日を含むすべてのカレンダー。表示の設定(F2)には関係しない。アカウント名 → 名前の順。
+    func mcpCalendars() -> [MCPCalendar] {
+        guard access == .granted else { return [] }
+        return eventStore.calendars(for: .event)
+            .map {
+                MCPCalendar(
+                    id: $0.calendarIdentifier,
+                    title: $0.title,
+                    account: $0.source?.title ?? "その他",
+                    writable: $0.allowsContentModifications,
+                    holiday: Self.isHolidayCalendar($0)
+                )
+            }
+            .sorted { ($0.account, $0.title) < ($1.account, $1.title) }
+    }
+
+    /// 期間と重なる予定。`calendarIDs` が nil なら、祝日を含むすべてのカレンダー。
+    func mcpEvents(start: Date, end: Date, calendarIDs: [String]?) -> [CalendarEvent] {
+        guard access == .granted else { return [] }
+        let calendars: [EKCalendar]
+        if let calendarIDs {
+            calendars = calendarIDs.compactMap { eventStore.calendar(withIdentifier: $0) }
+        } else {
+            calendars = eventStore.calendars(for: .event)
+        }
+        return fetchEvents(in: DateInterval(start: start, end: max(end, start)), calendars: calendars).map { CalendarEvent($0) }
+    }
+
+    /// ID で予定を探す。繰り返しの予定を `e.` で引いたとき、繰り返しでなくなった予定を `r.` で引いたときは nil。
+    func mcpEvent(id: MCPEventID) -> CalendarEvent? {
+        guard access == .granted else { return nil }
+        guard let item = eventStore.calendarItem(withIdentifier: id.itemID) as? EKEvent else { return nil }
+        let isRecurring = item.hasRecurrenceRules || item.isDetached
+        switch id {
+        case .single:
+            return isRecurring ? nil : CalendarEvent(item)
+        case .occurrence(let itemID, let occurrenceDate):
+            guard isRecurring else { return nil }
+            let range = EventSearchRange.forOccurrence(
+                occurrenceDate: occurrenceDate, startDate: occurrenceDate, endDate: occurrenceDate
+            )
+            // 同じ予定の回だけを CalendarEvent にする(前後 1 年の全予定を変換しない)。
+            let candidates = fetchEvents(in: range, calendars: [item.calendar])
+                .filter { $0.calendarItemIdentifier == itemID }
+                .map { CalendarEvent($0) }
+            return MCPOccurrenceMatch.pick(candidates: candidates, itemID: itemID, occurrenceDate: occurrenceDate)
+        }
+    }
+
+    /// 作成して、保存した予定を返す(読み込み直しの前の `EKEvent` から作る)。
+    func createEventForMCP(_ values: EventValues, calendarID: String) throws -> CalendarEvent {
+        CalendarEvent(try saveNewEvent(values, calendarID: calendarID))
+    }
+
+    /// 変更して、保存した予定を返す。「これ以降すべて」で EventKit が繰り返しを分けても、保存した値から新しい ID を作れる。
+    func updateEventForMCP(_ ref: EventRef, with values: EventValues, span: EventSpan) throws -> CalendarEvent {
+        CalendarEvent(try saveUpdatedEvent(ref, with: values, span: span))
     }
 }

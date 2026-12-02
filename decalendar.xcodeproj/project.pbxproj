@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		DC0000000000000000000010 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = DC0000000000000000000012 /* Sparkle */; };
+		DC000000000000000000002A /* MCP in Frameworks */ = {isa = PBXBuildFile; productRef = DC0000000000000000000026 /* MCP */; };
+		DC000000000000000000002B /* decalendar-mcp in CopyFiles */ = {isa = PBXBuildFile; fileRef = DC0000000000000000000022 /* decalendar-mcp */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -18,11 +20,33 @@
 			remoteGlobalIDString = DC0000000000000000000006;
 			remoteInfo = decalendar;
 		};
+		DC000000000000000000002E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DC000000000000000000000A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DC0000000000000000000023;
+			remoteInfo = "decalendar-mcp";
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		DC000000000000000000002C /* Embed Helper */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 6;
+			files = (
+				DC000000000000000000002B /* decalendar-mcp in CopyFiles */,
+			);
+			name = "Embed Helper";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		DC0000000000000000000001 /* decalendar.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = decalendar.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		DC0000000000000000000013 /* decalendarTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = decalendarTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		DC0000000000000000000022 /* decalendar-mcp */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "decalendar-mcp"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -36,6 +60,16 @@
 			path = decalendarTests;
 			sourceTree = "<group>";
 		};
+		DC0000000000000000000020 /* MCPShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MCPShared;
+			sourceTree = "<group>";
+		};
+		DC0000000000000000000021 /* decalendar-mcp */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "decalendar-mcp";
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -44,6 +78,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				DC0000000000000000000010 /* Sparkle in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DC0000000000000000000025 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DC000000000000000000002A /* MCP in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -61,6 +103,8 @@
 			isa = PBXGroup;
 			children = (
 				DC0000000000000000000002 /* decalendar */,
+				DC0000000000000000000020 /* MCPShared */,
+				DC0000000000000000000021 /* decalendar-mcp */,
 				DC0000000000000000000014 /* decalendarTests */,
 				DC0000000000000000000005 /* Products */,
 			);
@@ -71,6 +115,7 @@
 			children = (
 				DC0000000000000000000001 /* decalendar.app */,
 				DC0000000000000000000013 /* decalendarTests.xctest */,
+				DC0000000000000000000022 /* decalendar-mcp */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -85,13 +130,16 @@
 				DC0000000000000000000008 /* Sources */,
 				DC0000000000000000000003 /* Frameworks */,
 				DC0000000000000000000009 /* Resources */,
+				DC000000000000000000002C /* Embed Helper */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				DC000000000000000000002D /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				DC0000000000000000000002 /* decalendar */,
+				DC0000000000000000000020 /* MCPShared */,
 			);
 			name = decalendar;
 			packageProductDependencies = (
@@ -100,6 +148,29 @@
 			productName = decalendar;
 			productReference = DC0000000000000000000001 /* decalendar.app */;
 			productType = "com.apple.product-type.application";
+		};
+		DC0000000000000000000023 /* decalendar-mcp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DC0000000000000000000027 /* Build configuration list for PBXNativeTarget "decalendar-mcp" */;
+			buildPhases = (
+				DC0000000000000000000024 /* Sources */,
+				DC0000000000000000000025 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				DC0000000000000000000020 /* MCPShared */,
+				DC0000000000000000000021 /* decalendar-mcp */,
+			);
+			name = "decalendar-mcp";
+			packageProductDependencies = (
+				DC0000000000000000000026 /* MCP */,
+			);
+			productName = "decalendar-mcp";
+			productReference = DC0000000000000000000022 /* decalendar-mcp */;
+			productType = "com.apple.product-type.tool";
 		};
 		DC0000000000000000000018 /* decalendarTests */ = {
 			isa = PBXNativeTarget;
@@ -137,6 +208,9 @@
 					DC0000000000000000000006 = {
 						CreatedOnToolsVersion = 27.2;
 					};
+					DC0000000000000000000023 = {
+						CreatedOnToolsVersion = 27.2;
+					};
 					DC0000000000000000000018 = {
 						CreatedOnToolsVersion = 27.2;
 						TestTargetID = DC0000000000000000000006;
@@ -154,6 +228,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				DC0000000000000000000011 /* XCRemoteSwiftPackageReference "Sparkle" */,
+				DC000000000000000000002F /* XCRemoteSwiftPackageReference "swift-sdk" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = DC0000000000000000000005 /* Products */;
@@ -161,6 +236,7 @@
 			projectRoot = "";
 			targets = (
 				DC0000000000000000000006 /* decalendar */,
+				DC0000000000000000000023 /* decalendar-mcp */,
 				DC0000000000000000000018 /* decalendarTests */,
 			);
 		};
@@ -191,6 +267,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		DC0000000000000000000024 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		DC0000000000000000000016 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -205,6 +288,11 @@
 			isa = PBXTargetDependency;
 			target = DC0000000000000000000006 /* decalendar */;
 			targetProxy = DC000000000000000000001A /* PBXContainerItemProxy */;
+		};
+		DC000000000000000000002D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DC0000000000000000000023 /* decalendar-mcp */;
+			targetProxy = DC000000000000000000002E /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -356,6 +444,36 @@
 			};
 			name = Release;
 		};
+		DC0000000000000000000028 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = jp.co.woube.decalendar.mcp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		DC0000000000000000000029 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = jp.co.woube.decalendar.mcp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -386,6 +504,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		DC0000000000000000000027 /* Build configuration list for PBXNativeTarget "decalendar-mcp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DC0000000000000000000028 /* Debug */,
+				DC0000000000000000000029 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -397,6 +524,14 @@
 				minimumVersion = 2.10.1;
 			};
 		};
+		DC000000000000000000002F /* XCRemoteSwiftPackageReference "swift-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/modelcontextprotocol/swift-sdk";
+			requirement = {
+				kind = upToNextMinorVersion;
+				minimumVersion = 0.12.1;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -404,6 +539,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = DC0000000000000000000011 /* XCRemoteSwiftPackageReference "Sparkle" */;
 			productName = Sparkle;
+		};
+		DC0000000000000000000026 /* MCP */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DC000000000000000000002F /* XCRemoteSwiftPackageReference "swift-sdk" */;
+			productName = MCP;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

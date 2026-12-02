@@ -30,6 +30,12 @@ private func form(_ draft: EventDraft) -> EventForm {
 }
 
 struct EventFormLogicTests {
+    @Test("タイトルが空かどうか(空白と改行だけも空)", arguments: [("", true), ("  ", true), (" \n\t ", true), ("　", true), ("a", false), (" a ", false)])
+    func titleBlank(title: String, isBlank: Bool) {
+        #expect(EventFormLogic.isTitleBlank(title) == isBlank)
+        #expect(!EventFormLogic.validate(draft(title: title), isNew: false, candidateIDs: [], calendar: calendar).canSave == isBlank)
+    }
+
     // MARK: - 初期時刻
 
     @Test("今日の初期時刻は次の正時から 1 時間", arguments: [

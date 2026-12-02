@@ -231,9 +231,25 @@ sign --preserve-metadata=entitlements "$SPARKLE/XPCServices/Downloader.xpc"
 sign "$SPARKLE/Autoupdate"
 sign "$SPARKLE/Updater.app"
 sign "$APP_PATH/Contents/Frameworks/Sparkle.framework"
+# AI 連携(F12)のヘルパーも、アプリ本体の署名の前に署名し直す(内側から順に署名する)。
+HELPER_PATH="$APP_PATH/Contents/MacOS/decalendar-mcp"
+if [[ ! -x "$HELPER_PATH" ]]; then
+    echo "エラー: $HELPER_PATH がありません。" >&2
+    exit 1
+fi
+sign --identifier jp.co.woube.decalendar.mcp "$HELPER_PATH"
 sign --entitlements "$APP_NAME/$APP_NAME.entitlements" "$APP_PATH"
 
 codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+
+# ヘルパーに Hardened Runtime が付いたか確かめる(付いていないと公証が通らない)。
+# (パイプで grep -q につなぐと、grep が先に終わって codesign が SIGPIPE になり、pipefail で失敗扱いになるので、変数に受ける。)
+HELPER_INFO="$(codesign -dv --verbose=2 "$HELPER_PATH" 2>&1)"
+if ! grep -Eq 'flags=0x[0-9a-f]+\([^)]*runtime[^)]*\)' <<<"$HELPER_INFO"; then
+    echo "エラー: $HELPER_PATH に Hardened Runtime が付いていません。" >&2
+    printf '%s\n' "$HELPER_INFO" >&2
+    exit 1
+fi
 
 # Info.plist にアップデートの設定が入ったか確かめる(空だと自動アップデートが動かない)。
 for key in SUFeedURL SUPublicEDKey; do
