@@ -11,7 +11,9 @@ struct MainNavigationButtons: View {
             previousHelp: isMonth ? "前の月" : "前の週",
             nextHelp: isMonth ? "次の月" : "次の週",
             todayHelp: isMonth ? "今月" : "今週",
-            isTodayDisabled: model.isMainShowingToday,
+            isTodayDisabled: FocusDate.isShowingToday(
+                focus: model.focusDate, mode: model.settings.displayMode, today: model.today
+            ),
             onPrevious: { model.moveMain(by: -1) },
             onToday: { model.goToTodayInMain() },
             onNext: { model.moveMain(by: 1) }
@@ -48,6 +50,35 @@ struct NavigationButtons: View {
     let onToday: () -> Void
     let onNext: () -> Void
 
+    @Environment(\.fontScale) private var scale
+
+    var body: some View {
+        let height = (compact ? 20 : 26) * scale
+
+        SegmentCapsule(compact: compact) {
+            segment("chevron.left", help: previousHelp, action: onPrevious)
+            SegmentSeparator(height: height)
+            segment("smallcircle.filled.circle", help: todayHelp, action: onToday)
+                .disabled(isTodayDisabled)
+            SegmentSeparator(height: height)
+            segment("chevron.right", help: nextHelp, action: onNext)
+        }
+    }
+
+    private func segment(_ systemImage: String, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+        }
+        .buttonStyle(SegmentButtonStyle(compact: compact))
+        .help(help)
+    }
+}
+
+/// セグメントを 1 つのカプセルにつなげる枠。月送りのボタンと表示の切り替えのボタンで共通に使う。
+struct SegmentCapsule<Content: View>: View {
+    var compact = false
+    @ViewBuilder let content: Content
+
     @Environment(\.panelOpacity) private var panelOpacity
     @Environment(\.fontScale) private var scale
 
@@ -55,12 +86,7 @@ struct NavigationButtons: View {
         let height = (compact ? 20 : 26) * scale
 
         HStack(spacing: 0) {
-            segment("chevron.left", help: previousHelp, action: onPrevious)
-            separator(height: height)
-            segment("smallcircle.filled.circle", help: todayHelp, action: onToday)
-                .disabled(isTodayDisabled)
-            separator(height: height)
-            segment("chevron.right", help: nextHelp, action: onNext)
+            content
         }
         .frame(height: height)
         // カレンダーの背景と同じく透けるように、塗りは背景の不透明度に合わせて薄くする。
@@ -72,16 +98,13 @@ struct NavigationButtons: View {
         }
         .focusable(false)
     }
+}
 
-    private func segment(_ systemImage: String, help: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-        }
-        .buttonStyle(SegmentButtonStyle(compact: compact))
-        .help(help)
-    }
+/// セグメントの間の区切り線。
+struct SegmentSeparator: View {
+    let height: CGFloat
 
-    private func separator(height: CGFloat) -> some View {
+    var body: some View {
         Rectangle()
             .fill(Color.primary.opacity(0.2))
             .frame(width: 1, height: height * 0.55)
@@ -89,27 +112,33 @@ struct NavigationButtons: View {
 }
 
 /// セグメント 1 つ分のボタン。カーソルを乗せたときと押したときに、そのセグメントだけ少し濃くする。
-private struct SegmentButtonStyle: ButtonStyle {
-    var compact: Bool
+/// `isSelected` を渡すと、選択中の状態を持つセグメントとして描く(選択中は常に同じ濃さ)。
+struct SegmentButtonStyle: ButtonStyle {
+    var compact = false
+    var isSelected: Bool?
 
     func makeBody(configuration: Configuration) -> some View {
-        SegmentButton(configuration: configuration, compact: compact)
+        SegmentButton(configuration: configuration, compact: compact, isSelected: isSelected)
     }
 }
 
-private struct SegmentButton: View {
+struct SegmentButton: View {
     let configuration: ButtonStyleConfiguration
     let compact: Bool
+    let isSelected: Bool?
 
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.fontScale) private var scale
     @State private var isHovering = false
 
     var body: some View {
-        let highlight = configuration.isPressed ? 0.22 : (isHovering && isEnabled ? 0.12 : 0)
+        let selected = isSelected == true
+        let highlight = selected ? 0.18 : (configuration.isPressed ? 0.22 : (isHovering && isEnabled ? 0.12 : 0))
+        let textOpacity = isSelected == false ? 0.65 : 1
 
         configuration.label
             .appFont(compact ? .caption : .callout, weight: .semibold)
+            .opacity(textOpacity)
             .frame(width: (compact ? 24 : 32) * scale)
             .frame(maxHeight: .infinity)
             .background(Color.primary.opacity(highlight))

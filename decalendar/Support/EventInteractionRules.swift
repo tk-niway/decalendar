@@ -32,6 +32,7 @@ enum EventInteractionRules {
         case finishInteraction
         case openNewEventForToday
         case saveForm
+        case setDisplayMode(DisplayMode)
     }
 
     /// 入り口(新規、詳細、一覧)を開けるか。最前面表示中で、許可があり、フォームを出していないとき。
@@ -56,6 +57,15 @@ enum EventInteractionRules {
         case .save:
             guard state.content == .form else { return .passThrough }
             return state.hasConfirmation || !state.canSave ? .ignore : .saveForm
+        case .showMonth:
+            return displayModeAction(.month, state: state)
+        case .showWeek:
+            return displayModeAction(.week, state: state)
         }
+    }
+
+    /// 詳細、一覧、フォーム、確認を出している間は切り替えない。アクセス許可は見ない。
+    private static func displayModeAction(_ mode: DisplayMode, state: State) -> KeyAction {
+        state.content != nil || state.hasConfirmation ? .ignore : .setDisplayMode(mode)
     }
 }

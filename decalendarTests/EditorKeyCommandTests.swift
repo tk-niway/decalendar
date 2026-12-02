@@ -64,4 +64,29 @@ struct EditorKeyCommandTests {
         #expect(command(0, [], "a") == nil)
         #expect(command(49) == nil)
     }
+
+    // MARK: - ⌘1 / ⌘2
+
+    @Test("⌘1 は月表示、⌘2 は週表示")
+    func showMonthAndWeek() {
+        #expect(command(18, .command, "1") == .showMonth)
+        #expect(command(19, .command, "2") == .showWeek)
+    }
+
+    @Test("Caps Lock、numericPad、function が付いても同じ")
+    func showModeWithOtherFlags() {
+        #expect(command(18, [.command, .capsLock], "1") == .showMonth)
+        #expect(command(18, [.command, .numericPad], "1") == .showMonth)
+        #expect(command(19, [.command, .function], "2") == .showWeek)
+    }
+
+    @Test("対象外のキーと修飾キーは nil")
+    func notShowMode() {
+        #expect(command(18, [], "1") == nil)
+        #expect(command(18, .control, "1") == nil)
+        #expect(command(18, [.option, .command], "1") == nil)
+        #expect(command(18, [.command, .shift], "1") == nil)
+        #expect(command(20, .command, "3") == nil)
+        #expect(command(29, .command, "0") == nil)
+    }
 }

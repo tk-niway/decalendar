@@ -5,6 +5,7 @@ import SwiftUI
 enum FloatingControlID: CaseIterable, Hashable {
     case main
     case mini
+    case viewMode
 }
 
 // MARK: - 配置の基準(カレンダー本体側)
@@ -132,6 +133,7 @@ private struct FloatingControlView: View {
             switch id {
             case .main: MainNavigationButtons(model: model)
             case .mini: MiniNavigationButtons(model: model)
+            case .viewMode: MainViewModeToggle(model: model)
             }
         }
         // パネル背景と同じく、背景が薄いときは文字に影を付ける。

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// メインカレンダー(F4)。月表示と週表示を切り替える。年月のすぐ右に月送り・週送りのボタンを常に表示する。
+/// メインカレンダー(F4)。月表示と週表示を切り替える。年月のすぐ右に月送り・週送りのボタン、右端に月表示・週表示の切り替えを常に表示する。
 struct MainCalendarView: View {
     let model: AppModel
 
@@ -8,13 +8,33 @@ struct MainCalendarView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                Text(title)
-                    .appFont(.title2, weight: .bold)
-                // 通常時は透明にして場所だけ取り、同じ位置にボタン用の小さなウインドウを重ねる。
-                MainNavigationButtons(model: model)
-                    .floatingControlAnchor(.main, isInteractive: model.isInteractive)
-                Spacer(minLength: 0)
+            // 幅が足りないときは、年月とボタンを 2 行に分ける。
+            // 1 行に収まるかは、いちばん長くなる年月で決める(切り替えや月送りでボタンが行を移らないように)。
+            ViewThatFits(in: .horizontal) {
+                ZStack(alignment: .leading) {
+                    HStack(spacing: 12) {
+                        titleText(Self.longestTitle)
+                        MainNavigationButtons(model: model)
+                        Spacer(minLength: 0)
+                        MainViewModeToggle(model: model)
+                    }
+                    .hidden()
+                    HStack(spacing: 12) {
+                        titleText(title)
+                        navigationButtons
+                        Spacer(minLength: 0)
+                        viewModeToggle
+                    }
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(title)
+                        .appFont(.title2, weight: .bold)
+                    HStack(spacing: 12) {
+                        navigationButtons
+                        Spacer(minLength: 0)
+                        viewModeToggle
+                    }
+                }
             }
             .frame(minHeight: 32 * scale)
 
@@ -28,6 +48,26 @@ struct MainCalendarView: View {
         .padding(20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .panelBackground(opacity: model.settings.backgroundOpacity)
+    }
+
+    /// 年月の見出しのうち、いちばん長くなる形(週表示の、月・日が 2 桁のとき。年は 1 回しか出ない)。
+    private static let longestTitle = "2026年12月28日 〜 12月28日"
+
+    private func titleText(_ text: String) -> some View {
+        Text(text)
+            .appFont(.title2, weight: .bold)
+            .fixedSize()
+    }
+
+    // 通常時は透明にして場所だけ取り、同じ位置にボタン用の小さなウインドウを重ねる。
+    private var navigationButtons: some View {
+        MainNavigationButtons(model: model)
+            .floatingControlAnchor(.main, isInteractive: model.isInteractive)
+    }
+
+    private var viewModeToggle: some View {
+        MainViewModeToggle(model: model)
+            .floatingControlAnchor(.viewMode, isInteractive: model.isInteractive)
     }
 
     private var title: String {
