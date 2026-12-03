@@ -64,6 +64,10 @@ enum AttendanceResponse: Hashable, CaseIterable {
 struct Attendee: Hashable, Identifiable {
     let id: Int
     let displayName: String
+    /// 空白を除いた名前。なければ nil(AI 連携 F12 が使う)。
+    let name: String?
+    /// メールアドレス。なければ nil(AI 連携 F12 が使う)。
+    let email: String?
     let response: AttendanceResponse
     let isOrganizer: Bool
     let isCurrentUser: Bool
@@ -164,6 +168,8 @@ struct EventAttendance: Hashable {
             Attendee(
                 id: offset,
                 displayName: displayName(of: row.snapshot),
+                name: trimmedName(of: row.snapshot),
+                email: email(of: row.snapshot),
                 response: row.response,
                 isOrganizer: row.isOrganizer,
                 isCurrentUser: row.snapshot.isCurrentUser
@@ -179,6 +185,12 @@ struct EventAttendance: Hashable {
         let name = participant.name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if !name.isEmpty { return name }
         return email(of: participant) ?? nameless
+    }
+
+    /// 空白を除いた名前。なければ nil。
+    static func trimmedName(of participant: ParticipantSnapshot) -> String? {
+        let name = participant.name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return name.isEmpty ? nil : name
     }
 
     /// `mailto:` の URL からメールアドレスを取り出す。`?` 以降は捨て、パーセントエンコードを戻す。

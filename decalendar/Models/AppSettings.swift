@@ -43,6 +43,11 @@ final class AppSettings {
         static let hotKey = "hotKey"
         static let hotKeyCleared = "hotKeyCleared"
         static let lastCreatedEventCalendarID = "lastCreatedEventCalendarID"
+        static let aiIntegrationEnabled = "aiIntegrationEnabled"
+        static let aiCreateAllowed = "aiCreateAllowed"
+        static let aiUpdateAllowed = "aiUpdateAllowed"
+        static let aiDeleteAllowed = "aiDeleteAllowed"
+        static let aiNewEventCalendarID = "aiNewEventCalendarID"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -142,8 +147,44 @@ final class AppSettings {
         }
     }
 
+    /// AI 連携(F12)を有効にするか。
+    var aiIntegrationEnabled: Bool {
+        didSet { defaults.set(aiIntegrationEnabled, forKey: Keys.aiIntegrationEnabled) }
+    }
+
+    /// AI からの予定の作成を許可するか。
+    var aiCreateAllowed: Bool {
+        didSet { defaults.set(aiCreateAllowed, forKey: Keys.aiCreateAllowed) }
+    }
+
+    /// AI からの予定の変更を許可するか。
+    var aiUpdateAllowed: Bool {
+        didSet { defaults.set(aiUpdateAllowed, forKey: Keys.aiUpdateAllowed) }
+    }
+
+    /// AI からの予定の削除を許可するか。
+    var aiDeleteAllowed: Bool {
+        didSet { defaults.set(aiDeleteAllowed, forKey: Keys.aiDeleteAllowed) }
+    }
+
+    /// AI が、カレンダーを指定せずに予定を作るときのカレンダーの識別子。nil は macOS の既定のカレンダー。
+    var aiNewEventCalendarID: String? {
+        didSet {
+            if let aiNewEventCalendarID {
+                defaults.set(aiNewEventCalendarID, forKey: Keys.aiNewEventCalendarID)
+            } else {
+                defaults.removeObject(forKey: Keys.aiNewEventCalendarID)
+            }
+        }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        aiIntegrationEnabled = defaults.bool(forKey: Keys.aiIntegrationEnabled)
+        aiCreateAllowed = defaults.bool(forKey: Keys.aiCreateAllowed)
+        aiUpdateAllowed = defaults.bool(forKey: Keys.aiUpdateAllowed)
+        aiDeleteAllowed = defaults.bool(forKey: Keys.aiDeleteAllowed)
+        aiNewEventCalendarID = defaults.string(forKey: Keys.aiNewEventCalendarID)
         lastCreatedEventCalendarID = defaults.string(forKey: Keys.lastCreatedEventCalendarID)
         displayMode = defaults.string(forKey: Keys.displayMode).flatMap(DisplayMode.init(rawValue:)) ?? .month
         let storedHidden = Set(defaults.stringArray(forKey: Keys.hiddenCalendarIDs) ?? [])
@@ -197,6 +238,15 @@ final class AppSettings {
             if visible { subHiddenCalendarIDs.remove(id) } else { subHiddenCalendarIDs.insert(id) }
         case .menuBar:
             if visible { menuBarHiddenCalendarIDs.remove(id) } else { menuBarHiddenCalendarIDs.insert(id) }
+        }
+    }
+
+    /// その書き込みの操作を、AI に許可しているか。
+    func isAIWriteAllowed(_ permission: MCPWritePermission) -> Bool {
+        switch permission {
+        case .create: aiCreateAllowed
+        case .update: aiUpdateAllowed
+        case .delete: aiDeleteAllowed
         }
     }
 

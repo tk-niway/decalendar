@@ -21,6 +21,21 @@ private func make(
 }
 
 struct EventAttendanceTests {
+    @Test("参加者は、名前(空白を除く)とメールアドレスを別に持つ")
+    func nameAndEmail() {
+        let result = make(
+            [person("  佐藤  ", email: "sato@example.com"), person(nil, email: "a@b.c"), person("   ")],
+            organizerIsMe: false
+        )
+        let byDisplay = Dictionary(uniqueKeysWithValues: result.attendees.map { ($0.displayName, $0) })
+        #expect(byDisplay["佐藤"]?.name == "佐藤")
+        #expect(byDisplay["佐藤"]?.email == "sato@example.com")
+        #expect(byDisplay["a@b.c"]?.name == nil)
+        #expect(byDisplay["a@b.c"]?.email == "a@b.c")
+        #expect(byDisplay[EventAttendance.nameless]?.name == nil)
+        #expect(byDisplay[EventAttendance.nameless]?.email == nil)
+    }
+
     // MARK: - 区分
 
     @Test("EventKit の写しの全部が、表の区分になる")

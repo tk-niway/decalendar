@@ -45,6 +45,12 @@ final class AppModel {
     /// ホットキーの登録に失敗したときの理由(設定画面に表示する)。
     private(set) var hotKeyError: String?
 
+    /// AI クライアントからの接続を受けるサーバーと、要求の処理(F12)。
+    @ObservationIgnored private var mcpServer: MCPBridgeServer?
+    @ObservationIgnored private var mcpToolHandler: MCPToolHandler?
+    /// 待ち受けの状態。設定画面の「AI 連携」に、待ち受け中以外のときだけ出す。
+    private(set) var mcpStatus: MCPBridgeServer.Status = .listening
+
     @ObservationIgnored private var windowController: DesktopWindowController?
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private let globalHotKey = GlobalHotKey()
@@ -59,6 +65,9 @@ final class AppModel {
     // MARK: - 起動
 
     func start() {
+        // AI クライアントからの接続を、カレンダーへのアクセスの要求より前に受けられるようにする。
+        startMCP()
+
         let controller = DesktopWindowController(model: self)
         windowController = controller
         controller.show()
@@ -78,6 +87,52 @@ final class AppModel {
             await store.requestAccessIfNeeded()
             reloadEvents()
         }
+    }
+
+    // MARK: - AI 連携(F12)
+
+    /// 待ち受けを始める。
+    private func startMCP() {
+        let handler = MCPToolHandler(settings: settings, source: store)
+        mcpToolHandler = handler
+        let server = MCPBridgeServer { request in
+            await handler.handle(request)
+        }
+        mcpServer = server
+        mcpStatus = server.start()
+    }
+
+    /// 毎分の見直し。「ほかの decalendar が受け持っている」「失敗」のときは試し直し(受け持っていた方が終了したら、引き継ぐ)、
+    /// 待ち受け中でもソケットのファイルが消えた・置き換わったときは作り直す。
+    private func retryMCPIfNeeded() {
+        guard let mcpServer else { return }
+        let status = mcpServer.refresh()
+        if status != mcpStatus { mcpStatus = status }
+    }
+
+    /// 終了時に待ち受けを止め、ソケットのファイルを消す。
+    func stopMCP() {
+        mcpServer?.stop()
+    }
+
+    /// AI クライアントに登録するヘルパー(`decalendar-mcp`)のパス。シンボリックリンクは解決する。
+    var mcpHelperPath: String? {
+        Bundle.main.url(forAuxiliaryExecutable: "decalendar-mcp")?.resolvingSymlinksInPath().path
+    }
+
+    /// アプリが一時的な場所(DMG から直接起動、App Translocation)で動いているか。登録しても、次の起動で使えなくなる。
+    var isRunningFromTemporaryLocation: Bool {
+        MCPRegistration.isTemporaryLocation(appURL: Bundle.main.bundleURL)
+    }
+
+    /// 設定画面のピッカーの候補。書き込めるカレンダー(祝日を除く)。
+    var mcpWritableCalendars: [CalendarInfo] {
+        MCPCalendarChoice.candidates(from: store.calendars)
+    }
+
+    /// 「予定を作るカレンダー」の選択の状態。
+    var mcpCalendarPickerState: MCPCalendarChoice.PickerState {
+        MCPCalendarChoice.pickerState(settingID: settings.aiNewEventCalendarID, writableCalendars: mcpWritableCalendars)
     }
 
     // MARK: - 予定
@@ -514,6 +569,7 @@ final class AppModel {
         let previousDay = today
         now = Date()
         store.refreshAuthorization()
+        retryMCPIfNeeded()
         if today != previousDay {
             goToToday()  // didSet で予定も読み込み直す
         }

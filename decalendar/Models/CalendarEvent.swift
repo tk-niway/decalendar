@@ -29,6 +29,8 @@ struct CalendarEvent: Identifiable, Hashable {
     let sourceTitle: String
     /// 変更・削除できない理由。
     let editRestriction: EditRestriction
+    /// 招待された予定か。書き込めないカレンダーの招待は `editRestriction` が `.readOnlyCalendar` になるので、別に持つ(F12)。
+    let isInvitation: Bool
     /// 参加者と、自分の出欠。
     let attendance: EventAttendance
 
@@ -51,6 +53,7 @@ struct CalendarEvent: Identifiable, Hashable {
         calendarTitle: String = "",
         sourceTitle: String = "",
         editRestriction: EditRestriction = .none,
+        isInvitation: Bool = false,
         attendance: EventAttendance = .none
     ) {
         self.id = id
@@ -71,6 +74,7 @@ struct CalendarEvent: Identifiable, Hashable {
         self.calendarTitle = calendarTitle
         self.sourceTitle = sourceTitle
         self.editRestriction = editRestriction
+        self.isInvitation = isInvitation
         self.attendance = attendance
     }
 
@@ -96,6 +100,10 @@ struct CalendarEvent: Identifiable, Hashable {
         sourceTitle = event.calendar.source?.title ?? "その他"
         editRestriction = EditRestriction.make(
             allowsContentModifications: event.calendar.allowsContentModifications,
+            hasAttendees: !(event.attendees ?? []).isEmpty,
+            organizerIsCurrentUser: event.organizer?.isCurrentUser
+        )
+        isInvitation = EditRestriction.isInvitation(
             hasAttendees: !(event.attendees ?? []).isEmpty,
             organizerIsCurrentUser: event.organizer?.isCurrentUser
         )

@@ -135,7 +135,7 @@ Sparkle の秘密鍵は、`SPARKLE_PRIVATE_KEY` を指定しなければキー�
 
 ## うまくいかないとき
 
-- **公証に失敗する**: Actions のログに `notarytool log` の内容が出ます。署名されていないファイルや Hardened Runtime の不足が書かれています。
+- **公証に失敗する**: Actions のログに `notarytool log` の内容が出ます。署名されていないファイルや Hardened Runtime の不足が書かれています。アプリに同梱している AI 連携のヘルパー(`Contents/MacOS/decalendar-mcp`)の署名が原因のときは、`scripts/release.sh` の「署名」の段で、ヘルパーが `sign` されたか、`codesign -dv --verbose=2` で `flags` に `runtime` が付いたかを確かめてください。
 - **証明書が見つからない**: `.p12` に秘密鍵が含まれているか(「自分の証明書」から書き出したか)を確認してください。
 - **ランナーが見つからない / Xcode が古い**: ワークフローの `runs-on: macos-26` を、GitHub が提供している新しい macOS のラベルに変えてください。
 - **アップデートが届かない**: `releases/latest/download/appcast.xml` が開けるか、Release が「Latest」になっているか(プレリリースや下書きは対象外)を確認してください。
