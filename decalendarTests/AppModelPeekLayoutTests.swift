@@ -152,30 +152,6 @@ struct AppModelPeekLayoutTests {
         #expect(f.model.isPeekLayoutChanged)
     }
 
-    @Test("最前面表示中の「位置とサイズを初期状態に戻す」で、幅を変えていなければ「変えた」は消える")
-    func resetPlacementRebases() {
-        let f = makeFixture()
-        defer { f.cleanUp() }
-        f.window.resetFrame = CGRect(x: 0, y: 0, width: 1440, height: 875)
-        f.model.beginPeek()
-        f.model.setWindowFrame(windowFrame.offsetBy(dx: 50, dy: 0))
-        #expect(f.model.isPeekLayoutChanged)
-        f.model.resetPlacement()
-        #expect(f.window.frame == CGRect(x: 0, y: 0, width: 1440, height: 875))
-        #expect(!f.model.isPeekLayoutChanged)
-    }
-
-    @Test("「位置とサイズを初期状態に戻す」でも、幅を変えていれば「変えた」のまま")
-    func resetPlacementKeepsWidthChange() {
-        let f = makeFixture()
-        defer { f.cleanUp() }
-        f.window.resetFrame = CGRect(x: 0, y: 0, width: 1440, height: 875)
-        f.model.beginPeek()
-        f.model.setSidebarWidth(320)
-        f.model.resetPlacement()
-        #expect(f.model.isPeekLayoutChanged)
-    }
-
     // MARK: - ふつうに戻す
 
     @Test("endInteraction() で戻すと、保存せずに戻し、幅も元のまま")

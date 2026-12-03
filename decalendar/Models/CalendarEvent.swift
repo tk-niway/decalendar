@@ -31,6 +31,8 @@ struct CalendarEvent: Identifiable, Hashable {
     let editRestriction: EditRestriction
     /// 招待された予定か。書き込めないカレンダーの招待は `editRestriction` が `.readOnlyCalendar` になるので、別に持つ(F12)。
     let isInvitation: Bool
+    /// 招待の ID(iCalendar の UID に当たる値)。同じ会議が複数のカレンダーに入っているとき、どれも同じ値になる。取れないときは nil(F9)。
+    let externalID: String?
     /// 参加者と、自分の出欠。
     let attendance: EventAttendance
 
@@ -54,6 +56,7 @@ struct CalendarEvent: Identifiable, Hashable {
         sourceTitle: String = "",
         editRestriction: EditRestriction = .none,
         isInvitation: Bool = false,
+        externalID: String? = nil,
         attendance: EventAttendance = .none
     ) {
         self.id = id
@@ -75,6 +78,7 @@ struct CalendarEvent: Identifiable, Hashable {
         self.sourceTitle = sourceTitle
         self.editRestriction = editRestriction
         self.isInvitation = isInvitation
+        self.externalID = Self.normalizedExternalID(externalID)
         self.attendance = attendance
     }
 
@@ -107,11 +111,29 @@ struct CalendarEvent: Identifiable, Hashable {
             hasAttendees: !(event.attendees ?? []).isEmpty,
             organizerIsCurrentUser: event.organizer?.isCurrentUser
         )
+        externalID = Self.normalizedExternalID(event.calendarItemExternalIdentifier)
         attendance = EventAttendance.make(
             attendees: (event.attendees ?? []).map { ParticipantSnapshot($0) },
             organizer: event.organizer.map { ParticipantSnapshot($0) },
             organizerIsCurrentUser: event.organizer?.isCurrentUser
         )
+    }
+
+    /// 「同じ会議」を表す値。招待の ID と開始時刻が同じなら同じ会議とみなす。
+    struct MeetingKey: Hashable {
+        let externalID: String
+        let startDate: Date
+    }
+
+    /// 同じ会議を見分ける値。`externalID` がないときは nil(nil どうしは同じ会議とみなさない)。
+    var meetingKey: MeetingKey? {
+        externalID.map { MeetingKey(externalID: $0, startDate: startDate) }
+    }
+
+    /// 前後の空白を除く。空のときは nil。UID は大文字小文字を区別するので、変えない。
+    static func normalizedExternalID(_ raw: String?) -> String? {
+        guard let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
+        return trimmed
     }
 
     /// 書き込みで予定を特定する情報。

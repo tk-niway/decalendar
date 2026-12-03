@@ -98,10 +98,7 @@ struct AIIntegrationSettingsPane: View {
                 }
             }
         } footer: {
-            Text("""
-                オンにすると、AI クライアント(Claude、ChatGPT など)に予定の内容を渡します。AI クライアントは、それを AI のサービスに送ることがあります。
-                この Mac のほかのアプリも、decalendar-mcp を通じて予定を読み書きできるようになります。
-                """)
+            Text("予定の内容が AI のサービスやほかのアプリに渡ります。")
                 .foregroundStyle(.secondary)
         }
     }
@@ -129,7 +126,7 @@ struct AIIntegrationSettingsPane: View {
         } header: {
             Text("AI に許可する操作")
         } footer: {
-            Text("読み取りは常に許可します(変更・削除する予定を探すため)。カレンダーを指定せずに AI が予定を作るときは、「予定を作るカレンダー」に作ります。")
+            Text("読み取りは、予定を探すために常に許可します。")
                 .foregroundStyle(.secondary)
         }
         .disabled(!settings.aiIntegrationEnabled)
@@ -209,7 +206,7 @@ struct AIIntegrationSettingsPane: View {
             }
             clientRow(
                 name: "ChatGPT",
-                detail: "ChatGPT のプラグイン → MCP → 追加 で STDIO を選び、名前を入れて、起動用コマンドに貼り付けて保存します。",
+                detail: "プラグイン → MCP → 追加 → STDIO に貼ります。",
                 buttonTitle: "コマンドをコピー",
                 copied: copiedClient == .chatGPT
             ) {
@@ -219,10 +216,9 @@ struct AIIntegrationSettingsPane: View {
             Text("AI クライアントに登録")
         } footer: {
             VStack(alignment: .leading, spacing: 2) {
-                Text("登録には、いまの \(MCPAppName.display) の場所を使います:")
+                Text("この場所で登録します。移したら登録し直してください。")
                 Text(Bundle.main.bundleURL.path)
                     .textSelection(.enabled)
-                Text("別の場所に移したときは、登録し直してください。AI 連携がオフのままでも登録できます。")
             }
             .foregroundStyle(.secondary)
         }

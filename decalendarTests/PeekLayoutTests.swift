@@ -102,27 +102,6 @@ struct PeekLayoutTests {
         #expect(!session.isChanged)
     }
 
-    @Test("rebaseFrame の後は、幅を変えていなければ「変えていない」")
-    func rebaseWithoutWidthChange() {
-        var session = session()
-        session.userDidChangeFrame(base.offsetBy(dx: 40, dy: 40))
-        let initial = CGRect(x: 0, y: 0, width: 1440, height: 875)
-        session.rebaseFrame(to: initial)
-        #expect(!session.isChanged)
-        #expect(!session.isFrameEditedByUser)
-        #expect(session.baselineFrame == initial)
-        #expect(session.frame == initial)
-    }
-
-    @Test("rebaseFrame の後も、幅を変えていれば「変えた」のまま")
-    func rebaseWithWidthChange() {
-        var session = session()
-        session.sidebarWidth = 300
-        session.rebaseFrame(to: CGRect(x: 0, y: 0, width: 1440, height: 875))
-        #expect(session.isChanged)
-        #expect(!session.isFrameEditedByUser)
-    }
-
     // MARK: - clampedSidebarWidth
 
     @Test("200 未満は 200、480 を超えると 480、範囲内はそのまま")

@@ -40,6 +40,7 @@ final class AppSettings {
         static let backgroundOpacity = "backgroundOpacity"
         static let sidebarWidth = "sidebarWidth"
         static let fontScale = "fontScale"
+        static let showDesktopButtons = "showDesktopButtons"
         static let hotKey = "hotKey"
         static let hotKeyCleared = "hotKeyCleared"
         static let lastCreatedEventCalendarID = "lastCreatedEventCalendarID"
@@ -120,6 +121,11 @@ final class AppSettings {
     /// デスクトップのカレンダーの文字の大きさの倍率(0.8〜1.6)。行の高さなども合わせて変わる。
     var fontScale: Double {
         didSet { defaults.set(fontScale, forKey: Keys.fontScale) }
+    }
+
+    /// 壁紙表示で、月送りなどのボタンを表示するか(F3)。最前面表示中は、設定に関係なく表示する。
+    var showDesktopButtons: Bool {
+        didSet { defaults.set(showDesktopButtons, forKey: Keys.showDesktopButtons) }
     }
 
     /// カレンダーを最前面に表示するグローバルホットキー。nil は未設定(ホットキーなし)。
@@ -207,6 +213,7 @@ final class AppSettings {
         sidebarWidth = min(max(storedWidth, Self.sidebarWidthRange.lowerBound), Self.sidebarWidthRange.upperBound)
         let storedScale = defaults.object(forKey: Keys.fontScale) as? Double ?? 1
         fontScale = min(max(storedScale, Self.fontScaleRange.lowerBound), Self.fontScaleRange.upperBound)
+        showDesktopButtons = defaults.object(forKey: Keys.showDesktopButtons) as? Bool ?? true
         if let data = defaults.data(forKey: Keys.hotKey),
            let stored = try? JSONDecoder().decode(HotKeyShortcut.self, from: data) {
             hotKey = stored

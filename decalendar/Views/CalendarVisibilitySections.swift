@@ -10,12 +10,7 @@ struct CalendarVisibilitySections: View {
     let settings: AppSettings
 
     /// 一覧の下に置く説明。
-    static let footer = """
-        メイン:月表示・週表示
-        サブ:今後の予定一覧とミニカレンダー
-        メニューバー:次の予定の表示
-        祝日は予定としては表示せず、日付の色と祝日名の表示だけを切り替えます。
-        """
+    static let footer = "祝日は、日付の色と祝日名だけを切り替えます。"
 
     var body: some View {
         ForEach(sections, id: \.source) { group in

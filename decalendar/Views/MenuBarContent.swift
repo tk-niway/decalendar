@@ -31,9 +31,6 @@ struct MenuBarContent: View {
         Button(peekTitle) {
             model.togglePeek()
         }
-        Button("位置とサイズを初期状態に戻す") {
-            model.resetPlacement()
-        }
 
         Divider()
 
