@@ -22,11 +22,11 @@ struct FloatingControlFramesKey: PreferenceKey {
 extension View {
     /// カレンダー本体に置いたボタンを配置の基準にする。
     /// 通常時は本体のボタンを透明にして場所だけ取り、同じ位置に別ウインドウのボタンを重ねる。
-    /// 最前面表示中・配置調整モード中は本体のボタンをそのまま表示して使う。
-    func floatingControlAnchor(_ id: FloatingControlID, isInteractive: Bool) -> some View {
+    /// 最前面表示中は本体のボタンをそのまま表示して使う。
+    func floatingControlAnchor(_ id: FloatingControlID, isPeeking: Bool) -> some View {
         self
-            .opacity(isInteractive ? 1 : 0)
-            .allowsHitTesting(isInteractive)
+            .opacity(isPeeking ? 1 : 0)
+            .allowsHitTesting(isPeeking)
             .background {
                 GeometryReader { geometry in
                     Color.clear.preference(key: FloatingControlFramesKey.self, value: [id: geometry.frame(in: .global)])
@@ -92,7 +92,7 @@ final class FloatingControlsController {
         layout(in: windowFrame)
     }
 
-    /// 配置調整モード中は隠し、本体のボタンを使う。
+    /// 最前面表示中は隠し、本体のボタンを使う。
     func setVisible(_ visible: Bool, windowFrame: NSRect) {
         isVisible = visible
         layout(in: windowFrame)

@@ -216,3 +216,47 @@ final class FakeMCPCalendarSource: MCPCalendarSource {
         )
     }
 }
+
+/// `DesktopWindowControlling` の偽物。渡された値を記録し、画面は使わない。
+final class FakeWindowController: DesktopWindowControlling {
+    /// `setFrame` で書き換わる。
+    var frame: CGRect
+    /// `endInteraction` に渡された keepingPlacement。
+    private(set) var endInteractionCalls: [Bool] = []
+    /// `endInteraction` が true のときに返す値(位置を保存できたか)。
+    var savesPlacement = true
+    private(set) var restoreFormKeyCount = 0
+    /// `resetPlacement` で `frame` にする値。nil なら何もしない。
+    var resetFrame: CGRect?
+
+    init(frame: CGRect) {
+        self.frame = frame
+    }
+
+    func beginInteraction() {}
+
+    func endInteraction(keepingPlacement: Bool) -> Bool {
+        endInteractionCalls.append(keepingPlacement)
+        return keepingPlacement && savesPlacement
+    }
+
+    /// `setFrame` の中で呼ぶ処理。枠の通知が同期で届く場合を再現する(`windowFrameDidChange` を呼ぶ)。
+    var onSetFrame: ((CGRect) -> Void)?
+
+    func setFrame(_ frame: CGRect) {
+        self.frame = frame
+        onSetFrame?(frame)
+    }
+    func resetPlacement() {
+        if let resetFrame { frame = resetFrame }
+    }
+    func screensDidChange() {}
+    func syncEventPopover() {}
+    func setPopoverAnchorRects(_ rects: [PopoverAnchor: CGRect]) {}
+    func commitPopoverEditing(then action: @escaping () -> Void) { action() }
+    func setFloatingControlAnchors(_ anchors: [FloatingControlID: CGRect]) {}
+
+    func restoreFormKeyIfNeeded() {
+        restoreFormKeyCount += 1
+    }
+}

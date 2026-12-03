@@ -31,9 +31,6 @@ struct MenuBarContent: View {
         Button(peekTitle) {
             model.togglePeek()
         }
-        Button("配置を調整") {
-            model.beginAdjusting()
-        }
         Button("位置とサイズを初期状態に戻す") {
             model.resetPlacement()
         }
@@ -68,7 +65,7 @@ struct MenuBarContent: View {
 
     /// 最前面表示の項目名。ホットキーがあれば併記する(例: 最前面に表示(⌥⇧Space))。
     private var peekTitle: String {
-        let title = model.isInteractive ? "壁紙に戻す" : "最前面に表示"
+        let title = model.isPeeking ? "壁紙に戻す" : "最前面に表示"
         guard let hotKey = model.settings.hotKey else { return title }
         return "\(title)(\(hotKey.displayString))"
     }

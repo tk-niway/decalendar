@@ -157,7 +157,14 @@ final class EventPopoverController: NSObject, NSPopoverDelegate {
 
     /// ポップオーバーを閉じた後、Esc と ⌘N を受け取り続けるために、本体のウインドウをキーに戻す。
     private func restoreKeyWindow() {
-        guard NSApp.isActive, model?.isInteractive == true, let window = positioningView?.window, window.canBecomeKey else { return }
+        guard NSApp.isActive, model?.isPeeking == true, let window = positioningView?.window, window.canBecomeKey else { return }
+        window.makeKey()
+    }
+
+    /// フォームを出していれば、ポップオーバーのウインドウをキーに戻す。
+    /// タイトルバーや端、仕切りのドラッグで本体のウインドウがキーになった後、フォームに文字を入れられるようにする。
+    func restoreFormKeyIfNeeded() {
+        guard kind?.isForm == true, let window, window.canBecomeKey else { return }
         window.makeKey()
     }
 

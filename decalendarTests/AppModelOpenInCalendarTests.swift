@@ -48,7 +48,7 @@ struct AppModelOpenInCalendarTests {
         let (model, opener) = makeModel(showing: target)
         await model.openInCalendar(target)
         #expect(opener.openedEvents.count == 1)
-        #expect(!model.isInteractive)
+        #expect(!model.isPeeking)
     }
 
     @Test("予定もアプリも開けなければ、詳細に文言が出て、詳細は閉じない")
@@ -84,7 +84,7 @@ struct AppModelOpenInCalendarTests {
         opener.duringOpen = { await model.openInCalendar(target) }
         await model.openInCalendar(target)
         #expect(opener.openedEvents.count == 1)
-        #expect(!model.isInteractive)
+        #expect(!model.isPeeking)
     }
 
     @Test("処理が終われば、次は開ける")

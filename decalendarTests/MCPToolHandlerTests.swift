@@ -571,7 +571,7 @@ struct MCPToolHandlerTests {
 
     // MARK: - 表示の状態に関係しない
 
-    @Test("書き込みは、表示の状態(壁紙・最前面・配置調整)を見ずに、カレンダーの書き込みを呼ぶ")
+    @Test("書き込みは、表示の状態(壁紙・最前面)を見ずに、カレンダーの書き込みを呼ぶ")
     func independentOfDisplay() {
         // ハンドラーは AppModel の表示の状態を持たない。設定とカレンダーの読み書きだけで動く。
         let fixture = Fixture(create: true, update: true, delete: true)

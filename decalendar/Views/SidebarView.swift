@@ -16,7 +16,7 @@ struct SidebarView: View {
             Text("今後の予定")
                 .appFont(.headline)
             // 一覧はサイドバーの残りの高さに収め、入りきらない予定は下端でフェードさせる。
-            // スクロールできるのは最前面表示中・配置調整モード中だけ(通常時はクリックもスクロールもデスクトップに届く)。
+            // スクロールできるのは最前面表示中だけ(通常時はクリックもスクロールもデスクトップに届く)。
             // 壁紙レイヤーに戻ったら先頭に戻し、今日の予定が常に見えるようにする。
             ScrollView(.vertical) {
                 UpcomingListView(model: model)
@@ -37,8 +37,8 @@ struct SidebarView: View {
                     return visible.isNull || visible.isEmpty ? nil : visible
                 }
             }
-            .onChange(of: model.isInteractive) { _, isInteractive in
-                if !isInteractive {
+            .onChange(of: model.isPeeking) { _, isPeeking in
+                if !isPeeking {
                     upcomingScrollPosition.scrollTo(edge: .top)
                 }
             }
@@ -50,13 +50,13 @@ struct SidebarView: View {
                 )
             }
             .overlay(alignment: .topTrailing) {
-                // 細いスクロールバーは、最前面表示中・配置調整モード中だけ表示する。
-                if model.isInteractive, let upcomingScrollGeometry {
+                // 細いスクロールバーは、最前面表示中だけ表示する。
+                if model.isPeeking, let upcomingScrollGeometry {
                     ThinScrollIndicator(geometry: upcomingScrollGeometry)
                         .transition(.opacity)
                 }
             }
-            .animation(.easeOut(duration: 0.15), value: model.isInteractive)
+            .animation(.easeOut(duration: 0.15), value: model.isPeeking)
         }
         .padding(16)
         .frame(maxHeight: .infinity, alignment: .top)
@@ -87,7 +87,7 @@ private struct ThinScrollIndicator: View {
 }
 
 /// 小さな月表示。見出しの右に月送りのボタンを常に表示する。
-/// 日付クリックでメインカレンダーを移動できるのは最前面表示中・配置調整モード中のみ。
+/// 日付クリックでメインカレンダーを移動できるのは最前面表示中のみ。
 private struct MiniCalendarView: View {
     let model: AppModel
 
@@ -104,7 +104,7 @@ private struct MiniCalendarView: View {
                 Spacer()
                 // 通常時は透明にして場所だけ取り、同じ位置にボタン用の小さなウインドウを重ねる。
                 MiniNavigationButtons(model: model)
-                    .floatingControlAnchor(.mini, isInteractive: model.isInteractive)
+                    .floatingControlAnchor(.mini, isPeeking: model.isPeeking)
             }
             .frame(minHeight: 24 * scale)
 
