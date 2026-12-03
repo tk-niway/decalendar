@@ -338,6 +338,9 @@ final class AppModel {
         case .saveForm:
             saveEventForm()
             return true
+        case .setDisplayMode(let mode):
+            setDisplayMode(mode)
+            return true
         }
     }
 
@@ -379,12 +382,14 @@ final class AppModel {
 
     /// メインカレンダーを前後に送る。月表示は 1 か月、週表示は 1 週間ずつ。
     func moveMain(by step: Int) {
-        switch settings.displayMode {
-        case .month:
-            focusDate = DateUtil.addMonths(DateUtil.startOfMonth(focusDate), step)
-        case .week:
-            focusDate = DateUtil.addDays(focusDate, 7 * step)
-        }
+        focusDate = FocusDate.moved(from: focusDate, mode: settings.displayMode, step: step, today: today)
+    }
+
+    /// 表示を月表示・週表示に切り替える。基準の日は変えない。
+    /// 予定の読み込み範囲は、どちらの表示でも基準の日の月のマス目に収まるので、読み込み直さない。
+    func setDisplayMode(_ mode: DisplayMode) {
+        guard settings.displayMode != mode else { return }
+        settings.displayMode = mode
     }
 
     /// ミニカレンダーを 1 か月ずつ前後に送る。
@@ -402,7 +407,7 @@ final class AppModel {
         miniMonthDate = now
     }
 
-    /// メインカレンダーとミニカレンダーの両方を今日に戻す(メニューバーと日付の変化で使う)。
+    /// 日付が変わったとき、メインとミニの両方を今日に戻す。
     func goToToday() {
         goToTodayInMain()
         goToTodayInMini()
@@ -410,22 +415,12 @@ final class AppModel {
 
     /// メインカレンダーが今日を含む月・週を表示しているか。
     var isMainShowingToday: Bool {
-        switch settings.displayMode {
-        case .month:
-            DateUtil.isSameMonth(focusDate, today)
-        case .week:
-            DateUtil.weekDays(containing: focusDate).contains { DateUtil.isSameDay($0, today) }
-        }
+        FocusDate.isShowingToday(focus: focusDate, mode: settings.displayMode, today: today)
     }
 
     /// ミニカレンダーが今月を表示しているか。
     var isMiniShowingToday: Bool {
         DateUtil.isSameMonth(miniMonthDate, today)
-    }
-
-    /// メインカレンダーとミニカレンダーが両方とも今日を表示しているか。
-    var isShowingToday: Bool {
-        isMainShowingToday && isMiniShowingToday
     }
 
     // MARK: - 最前面表示・配置調整

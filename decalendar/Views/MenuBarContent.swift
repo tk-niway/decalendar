@@ -28,24 +28,6 @@ struct MenuBarContent: View {
             Divider()
         }
 
-        Toggle("月表示", isOn: modeBinding(.month))
-        Toggle("週表示", isOn: modeBinding(.week))
-
-        Divider()
-
-        Button(isMonth ? "前の月" : "前の週") {
-            model.moveMain(by: -1)
-        }
-        Button(isMonth ? "次の月" : "次の週") {
-            model.moveMain(by: 1)
-        }
-        Button("今日に戻る") {
-            model.goToToday()
-        }
-        .disabled(model.isShowingToday)
-
-        Divider()
-
         Button(peekTitle) {
             model.togglePeek()
         }
@@ -89,18 +71,5 @@ struct MenuBarContent: View {
         let title = model.isInteractive ? "壁紙に戻す" : "最前面に表示"
         guard let hotKey = model.settings.hotKey else { return title }
         return "\(title)(\(hotKey.displayString))"
-    }
-
-    private var isMonth: Bool {
-        model.settings.displayMode == .month
-    }
-
-    private func modeBinding(_ mode: DisplayMode) -> Binding<Bool> {
-        Binding(
-            get: { model.settings.displayMode == mode },
-            set: { isOn in
-                if isOn { model.settings.displayMode = mode }
-            }
-        )
     }
 }

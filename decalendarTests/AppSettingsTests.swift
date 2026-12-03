@@ -93,4 +93,19 @@ struct AppSettingsTests {
         #expect(reloaded.aiUpdateAllowed)
         #expect(reloaded.aiNewEventCalendarID == "work")
     }
+
+    @Test("表示の切り替えは、作り直した設定でも読める")
+    func displayModePersists() {
+        let (defaults, name) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+
+        #expect(AppSettings(defaults: defaults).displayMode == .month)
+
+        let settings = AppSettings(defaults: defaults)
+        settings.displayMode = .week
+        #expect(AppSettings(defaults: defaults).displayMode == .week)
+
+        settings.displayMode = .month
+        #expect(AppSettings(defaults: defaults).displayMode == .month)
+    }
 }
