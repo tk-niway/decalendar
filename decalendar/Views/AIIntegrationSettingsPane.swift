@@ -209,7 +209,7 @@ struct AIIntegrationSettingsPane: View {
             }
             clientRow(
                 name: "ChatGPT",
-                detail: "設定 → MCP サーバー → サーバーを追加 で STDIO を選び、コマンドに貼り付けて保存し、再起動します。",
+                detail: "ChatGPT のプラグイン → MCP → 追加 で STDIO を選び、名前を入れて、起動用コマンドに貼り付けて保存します。",
                 buttonTitle: "コマンドをコピー",
                 copied: copiedClient == .chatGPT
             ) {

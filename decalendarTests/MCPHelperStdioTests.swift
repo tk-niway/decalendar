@@ -154,6 +154,26 @@ struct MCPHelperStdioTests {
         session.closeInput()
     }
 
+    @Test("ChatGPT が送る、オブジェクトの値を持つ experimental でも initialize に答え、tools/list も使える")
+    func initializeWithObjectExperimental() async throws {
+        let (path, cleanup) = makeSocketPath()
+        defer { cleanup() }
+        let session = try HelperSession(environment: ["DECALENDAR_MCP_SOCKET": path, "DECALENDAR_MCP_NO_LAUNCH": "1"])
+        session.request(id: 1, method: "initialize", params: [
+            "protocolVersion": "2025-06-18",
+            "capabilities": ["experimental": ["codex/sandbox-state": [:]], "roots": ["listChanged": true]],
+            "clientInfo": ["name": "test", "version": "1"],
+        ])
+        let response = try await session.response(id: 1)
+        #expect(response["error"] == nil)
+        #expect(response["result"]?["serverInfo"]?["name"] == "decalendar")
+        session.send(["jsonrpc": "2.0", "method": "notifications/initialized"])
+        session.request(id: 2, method: "tools/list")
+        let tools = try #require(try await session.response(id: 2)["result"]?["tools"]?.arrayValue)
+        #expect(tools.count == 6)
+        session.closeInput()
+    }
+
     @Test("tools/list に 6 つの名前と annotations が並ぶ。アプリにつながなくても答える")
     func toolsList() async throws {
         let (path, cleanup) = makeSocketPath()

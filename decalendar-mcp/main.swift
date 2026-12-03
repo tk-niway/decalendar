@@ -50,6 +50,6 @@ await server.withMethodHandler(ListTools.self) { _ in
 await server.withMethodHandler(CallTool.self) { parameters in
     await forwarder.call(parameters)
 }
-try await server.start(transport: StdioTransport())
+try await server.start(transport: SanitizingTransport())
 // 標準入力が閉じたら終わる。
 await server.waitUntilCompleted()
