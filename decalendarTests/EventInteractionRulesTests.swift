@@ -130,4 +130,40 @@ struct EventInteractionRulesTests {
         #expect(Rules.keyAction(for: .save, state: state(content: .detail), context: context()) == .passThrough)
         #expect(Rules.keyAction(for: .save, state: state(), context: context()) == .passThrough)
     }
+
+    // MARK: - ⌘1 / ⌘2
+
+    @Test("最前面表示と配置調整モードで何も出していなければ切り替える", arguments: [
+        InteractionMode.peek, .adjusting,
+    ])
+    func displayModeKeys(mode: InteractionMode) {
+        #expect(Rules.keyAction(for: .showMonth, state: state(mode: mode), context: context()) == .setDisplayMode(.month))
+        #expect(Rules.keyAction(for: .showWeek, state: state(mode: mode), context: context()) == .setDisplayMode(.week))
+    }
+
+    @Test("アクセス未許可でも切り替える")
+    func displayModeKeysWithoutAccess() {
+        #expect(Rules.keyAction(for: .showMonth, state: state(access: false), context: context()) == .setDisplayMode(.month))
+        #expect(Rules.keyAction(for: .showWeek, state: state(access: false), context: context()) == .setDisplayMode(.week))
+    }
+
+    @Test("詳細、一覧、フォームを出している間は無視する", arguments: [
+        Rules.ContentKind.detail, .dayList, .form,
+    ])
+    func displayModeKeysIgnoredWithContent(content: Rules.ContentKind) {
+        #expect(Rules.keyAction(for: .showMonth, state: state(content: content), context: context()) == .ignore)
+        #expect(Rules.keyAction(for: .showWeek, state: state(content: content), context: context()) == .ignore)
+    }
+
+    @Test("確認を出している間は無視する")
+    func displayModeKeysIgnoredWithConfirmation() {
+        #expect(Rules.keyAction(for: .showMonth, state: state(confirmation: true), context: context()) == .ignore)
+        #expect(Rules.keyAction(for: .showWeek, state: state(confirmation: true), context: context()) == .ignore)
+    }
+
+    @Test("壁紙表示では通す")
+    func displayModeKeysPassThroughOnDesktop() {
+        #expect(Rules.keyAction(for: .showMonth, state: state(mode: .desktop), context: context()) == .passThrough)
+        #expect(Rules.keyAction(for: .showWeek, state: state(mode: .desktop), context: context()) == .passThrough)
+    }
 }

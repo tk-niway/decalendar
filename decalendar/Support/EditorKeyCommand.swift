@@ -8,6 +8,10 @@ enum EditorKeyCommand: Equatable {
     case submit
     /// ⌘Return / ⌘ テンキーの Enter。
     case save
+    /// ⌘1(月表示)。
+    case showMonth
+    /// ⌘2(週表示)。
+    case showWeek
 
     private static let escapeKeyCode: UInt16 = 53
     private static let returnKeyCodes: Set<UInt16> = [36, 76]
@@ -28,6 +32,10 @@ enum EditorKeyCommand: Equatable {
             }
         } else if relevant == [.command], characters?.lowercased() == "n" {
             self = .newEvent
+        } else if relevant == [.command], characters == "1" {
+            self = .showMonth
+        } else if relevant == [.command], characters == "2" {
+            self = .showWeek
         } else {
             return nil
         }
