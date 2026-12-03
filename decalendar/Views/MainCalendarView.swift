@@ -62,12 +62,12 @@ struct MainCalendarView: View {
     // 通常時は透明にして場所だけ取り、同じ位置にボタン用の小さなウインドウを重ねる。
     private var navigationButtons: some View {
         MainNavigationButtons(model: model)
-            .floatingControlAnchor(.main, isInteractive: model.isInteractive)
+            .floatingControlAnchor(.main, isPeeking: model.isPeeking)
     }
 
     private var viewModeToggle: some View {
         MainViewModeToggle(model: model)
-            .floatingControlAnchor(.viewMode, isInteractive: model.isInteractive)
+            .floatingControlAnchor(.viewMode, isPeeking: model.isPeeking)
     }
 
     private var title: String {

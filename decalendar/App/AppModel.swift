@@ -6,15 +6,14 @@ enum InteractionMode {
     /// 通常時(壁紙レイヤー)。月送りのボタン以外はクリックを受け付けない。
     case desktop
     /// ホットキーで最前面に表示している。カレンダー全体を操作でき、今後の予定もスクロールできる。
+    /// タイトルバーのドラッグでの移動、端と隅でのサイズ変更、仕切りでの幅の変更もできる(F7)。
     case peek
-    /// 配置調整モード(F7)。移動・サイズ変更ができる。
-    case adjusting
 }
 
 /// アプリ全体の状態。設定、カレンダーの読み込み、表示中の日付、操作状態をまとめて持つ。
 @Observable
 final class AppModel {
-    let settings = AppSettings()
+    let settings: AppSettings
     let store = CalendarStore()
 
     /// 現在時刻。定期的に更新し、日付の変化や終了した予定の判定に使う。
@@ -35,12 +34,17 @@ final class AppModel {
 
     private(set) var interactionMode: InteractionMode = .desktop
 
-    /// 配置調整モード中か(F7)。
-    var isAdjusting: Bool { interactionMode == .adjusting }
     /// ホットキーで最前面に表示しているか。
     var isPeeking: Bool { interactionMode == .peek }
-    /// カレンダー全体を操作できる状態か(最前面表示中または配置調整モード中)。
-    var isInteractive: Bool { interactionMode != .desktop }
+
+    /// 最前面表示の間の配置(F7)。壁紙表示中は nil。
+    private(set) var peekLayout: PeekLayoutSession?
+
+    /// 画面に使うサブカレンダーの幅。最前面表示中は仮の幅(設定の値は変えない)。
+    var sidebarWidth: Double { peekLayout?.sidebarWidth ?? settings.sidebarWidth }
+
+    /// 最前面表示中に、位置・サイズ・幅のどれかを変えたか(「この配置で壁紙に戻す」を出すか)。
+    var isPeekLayoutChanged: Bool { peekLayout?.isChanged ?? false }
 
     /// ホットキーの登録に失敗したときの理由(設定画面に表示する)。
     private(set) var hotKeyError: String?
@@ -51,7 +55,7 @@ final class AppModel {
     /// 待ち受けの状態。設定画面の「AI 連携」に、待ち受け中以外のときだけ出す。
     private(set) var mcpStatus: MCPBridgeServer.Status = .listening
 
-    @ObservationIgnored private var windowController: DesktopWindowController?
+    @ObservationIgnored private var windowController: (any DesktopWindowControlling)?
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private let globalHotKey = GlobalHotKey()
     @ObservationIgnored private var resumeTask: Task<Void, Never>?
@@ -62,15 +66,24 @@ final class AppModel {
 
     var today: Date { DateUtil.startOfDay(now) }
 
+    /// 設定とウインドウ管理は差し替えられる(テストで本物の設定を書き換えず、ウインドウ管理を偽物にするため)。
+    /// ウインドウ管理を渡さないときは、`start()` で本物を作る。
+    init(settings: AppSettings = AppSettings(), windowController: (any DesktopWindowControlling)? = nil) {
+        self.settings = settings
+        self.windowController = windowController
+    }
+
     // MARK: - 起動
 
     func start() {
         // AI クライアントからの接続を、カレンダーへのアクセスの要求より前に受けられるようにする。
         startMCP()
 
-        let controller = DesktopWindowController(model: self)
-        windowController = controller
-        controller.show()
+        if windowController == nil {
+            let controller = DesktopWindowController(model: self)
+            windowController = controller
+            controller.show()
+        }
 
         editor.onPresentationChange = { [weak self] in self?.windowController?.syncEventPopover() }
         store.onEventsReload = { [weak self] in
@@ -423,31 +436,19 @@ final class AppModel {
         DateUtil.isSameMonth(miniMonthDate, today)
     }
 
-    // MARK: - 最前面表示・配置調整
-
-    /// 配置調整モードにする(メニューバーの「配置を調整」)。
-    func beginAdjusting() {
-        guard !isAdjusting else { return }
-        if isPeeking {
-            // 最前面表示中なら、そのまま配置調整モードに切り替える(ポップオーバーは閉じ、フォームは下書きにする)。
-            resumeTask?.cancel()
-            editor.suspend()
-            interactionMode = .adjusting
-            return
-        }
-        interactionMode = .adjusting
-        windowController?.beginInteraction()
-    }
+    // MARK: - 最前面表示
 
     /// カレンダーを最前面に表示する。
     func beginPeek() {
         guard interactionMode == .desktop else { return }
         interactionMode = .peek
         windowController?.beginInteraction()
+        // 最前面に出した後の枠と幅を基準にする。
+        peekLayout = PeekLayoutSession(frame: windowFrame, sidebarWidth: settings.sidebarWidth)
         scheduleResumeDraft()
     }
 
-    /// ホットキーを押したとき。通常時なら最前面に表示し、最前面表示中や配置調整中なら壁紙レイヤーに戻す。
+    /// ホットキーを押したとき。通常時なら最前面に表示し、最前面表示中なら壁紙レイヤーに戻す。
     func togglePeek() {
         if interactionMode == .desktop {
             beginPeek()
@@ -456,20 +457,33 @@ final class AppModel {
         }
     }
 
-    /// 最前面表示・配置調整を終えて壁紙レイヤーに戻す(ほかのアプリをクリックしたときなど)。
-    func endInteraction() {
-        guard isInteractive else { return }
+    /// 最前面表示を終えて壁紙レイヤーに戻す(ほかのアプリをクリックしたときなど)。
+    /// keepingLayout が false なら、最前面に出す前の配置に戻す。
+    /// true なら、今の位置・サイズ・モニターと幅を保存する(位置を保存できないときは、false と同じにする)。
+    func endInteraction(keepingLayout: Bool = false) {
+        guard isPeeking else { return }
         resumeTask?.cancel()
-        let wasAdjusting = isAdjusting
         // 先に壁紙表示にしてから下書きにする(ポップオーバーを閉じたときに本体のウインドウをキーに戻さないため)。
         interactionMode = .desktop
         editor.suspend()
-        windowController?.endInteraction(savePlacement: wasAdjusting)
+        let keptWidth = peekLayout?.sidebarWidth
+        peekLayout = nil
+        let didKeep = windowController?.endInteraction(keepingPlacement: keepingLayout) ?? false
+        // 位置を保存できたときだけ、幅も保存する。
+        if keepingLayout, didKeep, let keptWidth {
+            settings.sidebarWidth = keptWidth
+        }
     }
 
-    /// Esc キー、ホットキー、「完了」ボタンで壁紙レイヤーに戻し、直前に使っていたアプリに操作を戻す。
+    /// Esc キー、ホットキー、閉じるボタンで壁紙レイヤーに戻し(元の配置に戻る)、直前に使っていたアプリに操作を戻す。
     func finishInteraction() {
         endInteraction()
+        NSApp.deactivate()
+    }
+
+    /// 「この配置で壁紙に戻す」。配置を保存して壁紙に戻し、直前に使っていたアプリに操作を戻す。
+    func finishInteractionKeepingLayout() {
+        endInteraction(keepingLayout: true)
         NSApp.deactivate()
     }
 
@@ -512,16 +526,52 @@ final class AppModel {
 
     // MARK: - 位置とサイズ
 
+    /// 位置とサイズを初期状態に戻す。最前面表示中なら、枠の基準も初期状態に置き直す。
     func resetPlacement() {
         windowController?.resetPlacement()
+        peekLayout?.rebaseFrame(to: windowFrame)
     }
 
     var windowFrame: NSRect {
         windowController?.frame ?? .zero
     }
 
+    /// タイトルバーの帯、端と隅のドラッグから枠を変える。最前面表示中だけ動かす
+    /// (ドラッグの途中でホットキーで壁紙に戻ったときに、壁紙表示のまま動かないようにするため)。
     func setWindowFrame(_ frame: NSRect) {
-        windowController?.setFrame(frame)
+        guard isPeeking, let windowController else { return }
+        let before = windowController.frame
+        windowController.setFrame(frame)
+        // 枠の通知が setFrame の中で同期に届いても、後で届いても同じ結果にする。
+        // 通知で先に仮の配置の枠が更新されていても、動かす前の枠に戻してから、使う人の変更として数える。
+        peekLayout?.systemDidChangeFrame(before)
+        // 帯の制限を当てはめた後の、実際の枠を使う。
+        peekLayout?.userDidChangeFrame(windowController.frame)
+    }
+
+    /// 仕切りのドラッグ。最前面表示中だけ、範囲に収めて仮の幅を変える(設定の値は変えない)。
+    func setSidebarWidth(_ width: Double) {
+        guard let layout = peekLayout else { return }
+        let available = layout.frame.width - RootView.outerPadding * 2 - RootView.gap - PeekLayout.mainMinimumWidth
+        peekLayout?.sidebarWidth = PeekLayout.clampedSidebarWidth(width, available: available)
+    }
+
+    /// ウインドウの枠が変わったとき(DesktopWindowController が通知から呼ぶ)。
+    /// byUser は OS の端のサイズ変更の途中か。最前面表示中だけ、今の枠を更新する。
+    func windowFrameDidChange(_ frame: CGRect, byUser: Bool) {
+        guard peekLayout != nil else { return }
+        if byUser {
+            peekLayout?.userDidChangeFrame(frame)
+        } else {
+            peekLayout?.systemDidChangeFrame(frame)
+        }
+    }
+
+    /// 帯、端と隅、仕切りのドラッグと、OS の端のサイズ変更が終わったとき。
+    /// フォームを開いていれば、フォームに文字を入れられるように、ポップオーバーをキーに戻す。
+    func layoutDragDidEnd() {
+        guard isPeeking, editor.isFormOpen else { return }
+        windowController?.restoreFormKeyIfNeeded()
     }
 
     /// カレンダー本体の中の月送りのボタンの位置。ボタン用の小さなウインドウをそこに重ねる。
@@ -551,7 +601,7 @@ final class AppModel {
                 self?.tick()
             }
         })
-        // ほかのアプリをクリックしたら、最前面表示・配置調整モードを終える。
+        // ほかのアプリをクリックしたら、最前面表示を終える。
         tasks.append(Task { [weak self] in
             for await _ in NotificationCenter.default.notifications(named: NSApplication.didResignActiveNotification) {
                 self?.endInteraction()

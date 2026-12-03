@@ -8,7 +8,7 @@ struct MainViewModeToggle: View {
     var body: some View {
         ViewModeToggle(
             selection: model.settings.displayMode,
-            showsShortcuts: model.isInteractive,
+            showsShortcuts: model.isPeeking,
             onSelect: { model.setDisplayMode($0) }
         )
     }
@@ -17,7 +17,7 @@ struct MainViewModeToggle: View {
 /// 「M」「W」を 1 つのカプセルにつなげた切り替えのボタン。
 struct ViewModeToggle: View {
     let selection: DisplayMode
-    /// ヘルプに ⌘1 / ⌘2 を併記するか(最前面表示中と配置調整モード中)。
+    /// ヘルプに ⌘1 / ⌘2 を併記するか(最前面表示中)。
     var showsShortcuts = false
     let onSelect: (DisplayMode) -> Void
 
