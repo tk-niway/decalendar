@@ -30,8 +30,6 @@ extension MenuBarEvent {
 
     /// メニューバーに表示する予定を選ぶ。表示するものがなければ nil(アイコンだけにする)。
     ///
-    /// 自分が不参加の予定と、同じ会議のほかのカレンダーの分で不参加にしている予定は対象にしない。
-    ///
     /// 次の順に当てはめ、最初に当てはまったものを表示する。
     /// 1. 今日これから始まる予定のうち、開始までの時間が「表示を始める時間」以内のもの
     /// 2. 進行中の予定(時刻付き)
@@ -42,13 +40,10 @@ extension MenuBarEvent {
         options: MenuBarEventOptions,
         calendar: Calendar = DateUtil.calendar
     ) -> MenuBarEvent? {
-        // 不参加の会議(どのカレンダーの分でも)。非表示のカレンダーの分も使う。
-        let declinedMeetings = Set(events.filter(\.isDeclined).compactMap(\.meetingKey))
         let candidates = events
             .filter { event in
                 !options.hiddenCalendarIDs.contains(event.calendarID)
                     && !event.isDeclined
-                    && !(event.meetingKey.map(declinedMeetings.contains) ?? false)
                     && (!options.meetingOnly || event.meetingURL != nil)
             }
             .sorted { lhs, rhs in

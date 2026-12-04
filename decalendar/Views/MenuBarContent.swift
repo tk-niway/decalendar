@@ -31,6 +31,10 @@ struct MenuBarContent: View {
         Button(peekTitle) {
             model.togglePeek()
         }
+        Toggle("壁紙表示でボタンを表示", isOn: Binding(
+            get: { model.settings.showDesktopButtons },
+            set: { model.settings.showDesktopButtons = $0 }
+        ))
 
         Divider()
 

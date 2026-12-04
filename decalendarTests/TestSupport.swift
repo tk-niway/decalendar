@@ -44,7 +44,6 @@ func makeEvent(
     restriction: EditRestriction = .none,
     invitation: Bool = false,
     calendarTitle: String = "仕事",
-    externalID: String? = nil,
     attendance: EventAttendance = .none
 ) -> CalendarEvent {
     CalendarEvent(
@@ -67,7 +66,6 @@ func makeEvent(
         sourceTitle: "iCloud",
         editRestriction: restriction,
         isInvitation: invitation,
-        externalID: externalID,
         attendance: attendance
     )
 }

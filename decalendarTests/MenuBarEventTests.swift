@@ -266,95 +266,12 @@ struct MenuBarEventTests {
         #expect(result?.joinTitle == "会議に参加(出張)")
     }
 
-    // MARK: - 同じ会議のほかのカレンダーの分で不参加
-
-    @Test("同じ会議のほかのカレンダーの分で不参加なら除く(並び順に関係なく)", arguments: [false, true])
-    func declinedInOtherCalendarExcludesMeeting(reversed: Bool) {
-        let events = [
-            makeEvent("定例", at(14), at(15), calendarID: "A", declined: false, externalID: "uid-1"),
-            makeEvent("定例", at(14), at(15), calendarID: "B", declined: true, externalID: "uid-1"),
-        ]
-        #expect(pickMenuBarEvent(reversed ? events.reversed() : events, now: at(13, 55)) == nil)
-    }
-
-    @Test("非表示のカレンダーの分で不参加でも、表示のカレンダーの分を除く")
-    func declinedInHiddenCalendarExcludesVisibleMeeting() {
-        let meeting = [
-            makeEvent("定例", at(14), at(15), calendarID: "v", externalID: "uid-1"),
-            makeEvent("定例", at(14), at(15), calendarID: "h", declined: true, externalID: "uid-1"),
-        ]
-        let options = makeOptions(hiddenCalendarIDs: ["h"])
-        #expect(pickMenuBarEvent(meeting, now: at(13, 55), options: options) == nil)
-        let other = makeEvent("C", at(14, 10), at(15))
-        #expect(pickMenuBarEvent(meeting + [other], now: at(13, 55), options: options)?.text == "C 15分後")
-    }
-
-    @Test("同じ ID でも開始が違う回は、回ごとに判定する")
-    func sameIDDifferentStartIsNotExcluded() {
-        let events = [
-            makeEvent("定例", at(14), at(15), calendarID: "A", declined: true, externalID: "uid-1"),
-            makeEvent("定例", at(15), at(16), calendarID: "B", externalID: "uid-1"),
-        ]
-        let result = pickMenuBarEvent(events, now: at(14, 55), options: makeOptions(leadMinutes: 0))
-        #expect(result?.text == "定例 5分後")
-    }
-
-    @Test("開始が同じでも ID が違う不参加の予定は、関係ない")
-    func sameStartDifferentIDIsNotExcluded() {
-        let events = [
-            makeEvent("X", at(14), at(15), calendarID: "A", declined: true, externalID: "uid-1"),
-            makeEvent("B", at(14), at(15), calendarID: "B", externalID: "uid-2"),
-        ]
-        #expect(pickMenuBarEvent(events, now: at(13, 55))?.text == "B 5分後")
-    }
-
-    @Test("ID がない予定どうしは、同じ会議とみなさない")
-    func missingExternalIDIsNotMatched() {
-        let events = [
-            makeEvent("X", at(14), at(15), declined: true),
-            makeEvent("B", at(14), at(15)),
-        ]
-        #expect(pickMenuBarEvent(events, now: at(13, 55))?.text == "B 5分後")
-    }
-
-    @Test("ID が空・空白だけの予定どうしは、同じ会議とみなさない", arguments: ["", "  "])
-    func blankExternalIDIsNotMatched(blank: String) {
-        let events = [
-            makeEvent("X", at(14), at(15), declined: true, externalID: blank),
-            makeEvent("B", at(14), at(15), externalID: blank),
-        ]
-        #expect(pickMenuBarEvent(events, now: at(13, 55))?.text == "B 5分後")
-    }
-
-    @Test("同じ会議のどの分も不参加でなければ、出す")
-    func nonDeclinedOnlyMeetingIsKept() {
-        let events = [
-            makeEvent("定例", at(14), at(15), calendarID: "A", externalID: "uid-1"),
-            makeEvent("定例", at(14), at(15), calendarID: "B", externalID: "uid-1"),
-            makeEvent("定例", at(14), at(15), calendarID: "C", externalID: "uid-1"),
-        ]
-        #expect(pickMenuBarEvent(events, now: at(13, 55))?.text == "定例 5分後")
-    }
-
-    @Test("除いた会議には「会議に参加」の項目も出ない")
-    func declinedMeetingHasNoJoinItem() {
-        let events = [
-            makeEvent("定例", at(14), at(15), calendarID: "A", meetingURL: zoomURL, externalID: "uid-1"),
-            makeEvent("定例", at(14), at(15), calendarID: "B", declined: true, externalID: "uid-1"),
-            makeEvent("C", at(14, 10), at(15)),
-        ]
-        let result = pickMenuBarEvent(events, now: at(13, 55))
-        #expect(result?.text == "C 15分後")
-        #expect(result?.joinTitle == nil)
-    }
-
     // MARK: - 絞り込みが進行中の予定・終日予定にも効く
 
     /// 対象から外れる理由。
     nonisolated enum ExcludeReason: CaseIterable {
         case hiddenCalendar
         case declined
-        case declinedElsewhere
         case noMeetingURL
     }
 
@@ -365,29 +282,21 @@ struct MenuBarEventTests {
         start: Date,
         end: Date,
         allDay: Bool
-    ) -> (events: [CalendarEvent], options: MenuBarEventOptions) {
+    ) -> (event: CalendarEvent, options: MenuBarEventOptions) {
         switch reason {
         case .hiddenCalendar:
             return (
-                [makeEvent(title, start, end, allDay: allDay, calendarID: "h", meetingURL: zoomURL)],
+                makeEvent(title, start, end, allDay: allDay, calendarID: "h", meetingURL: zoomURL),
                 makeOptions(hiddenCalendarIDs: ["h"], showAllDay: true)
             )
         case .declined:
             return (
-                [makeEvent(title, start, end, allDay: allDay, meetingURL: zoomURL, declined: true)],
-                makeOptions(showAllDay: true)
-            )
-        case .declinedElsewhere:
-            return (
-                [
-                    makeEvent(title, start, end, allDay: allDay, calendarID: "A", meetingURL: zoomURL, externalID: "uid-x"),
-                    makeEvent(title, start, end, allDay: allDay, calendarID: "B", declined: true, externalID: "uid-x"),
-                ],
+                makeEvent(title, start, end, allDay: allDay, meetingURL: zoomURL, declined: true),
                 makeOptions(showAllDay: true)
             )
         case .noMeetingURL:
             return (
-                [makeEvent(title, start, end, allDay: allDay)],
+                makeEvent(title, start, end, allDay: allDay),
                 makeOptions(meetingOnly: true, showAllDay: true)
             )
         }
@@ -397,14 +306,14 @@ struct MenuBarEventTests {
     func skipsExcludedOngoing(reason: ExcludeReason) {
         let excluded = makeExcluded(reason, title: "A", start: at(13), end: at(15), allDay: false)
         let other = makeEvent("C", at(13, 10), at(16), meetingURL: zoomURL)
-        let result = pickMenuBarEvent(excluded.events + [other], now: at(13, 30), options: excluded.options)
+        let result = pickMenuBarEvent([excluded.event, other], now: at(13, 30), options: excluded.options)
         #expect(result?.text == "C あと2時間30分")
     }
 
     @Test("対象から外れた進行中の予定しかなければ、何も出さない", arguments: ExcludeReason.allCases)
     func excludedOngoingOnly(reason: ExcludeReason) {
         let excluded = makeExcluded(reason, title: "A", start: at(13), end: at(15), allDay: false)
-        #expect(pickMenuBarEvent(excluded.events, now: at(13, 30), options: excluded.options) == nil)
+        #expect(pickMenuBarEvent([excluded.event], now: at(13, 30), options: excluded.options) == nil)
     }
 
     @Test("対象から外れた終日予定は飛ばして、別の終日予定を出す", arguments: ExcludeReason.allCases)
@@ -413,7 +322,7 @@ struct MenuBarEventTests {
             reason, title: "出張A", start: TestDate.make(2026, 11, 24), end: TestDate.make(2026, 11, 25), allDay: true
         )
         let other = makeAllDayEvent("出張B", meetingURL: zoomURL)
-        let result = pickMenuBarEvent(excluded.events + [other], now: at(10), options: excluded.options)
+        let result = pickMenuBarEvent([excluded.event, other], now: at(10), options: excluded.options)
         #expect(result?.text == "出張B")
     }
 
@@ -422,6 +331,6 @@ struct MenuBarEventTests {
         let excluded = makeExcluded(
             reason, title: "出張A", start: TestDate.make(2026, 11, 24), end: TestDate.make(2026, 11, 25), allDay: true
         )
-        #expect(pickMenuBarEvent(excluded.events, now: at(10), options: excluded.options) == nil)
+        #expect(pickMenuBarEvent([excluded.event], now: at(10), options: excluded.options) == nil)
     }
 }
