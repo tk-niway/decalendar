@@ -32,10 +32,9 @@ struct EventInteractionRulesTests {
         #expect(Rules.canOpen(state(content: .form)) == false)
     }
 
-    @Test("壁紙表示、配置調整モード、未許可では開けない")
+    @Test("壁紙表示、未許可では開けない")
     func cannotOpen() {
         #expect(Rules.canOpen(state(mode: .desktop)) == false)
-        #expect(Rules.canOpen(state(mode: .adjusting)) == false)
         #expect(Rules.canOpen(state(access: false)) == false)
     }
 
@@ -56,7 +55,6 @@ struct EventInteractionRulesTests {
     @Test("何も出していなければ Esc で壁紙に戻る")
     func escapeWithoutContent() {
         #expect(Rules.keyAction(for: .escape, state: state(), context: context()) == .finishInteraction)
-        #expect(Rules.keyAction(for: .escape, state: state(mode: .adjusting), context: context()) == .finishInteraction)
     }
 
     @Test("壁紙表示ではすべて通す", arguments: [
@@ -73,10 +71,9 @@ struct EventInteractionRulesTests {
         #expect(Rules.keyAction(for: .newEvent, state: state(content: content), context: context(popover: false)) == .openNewEventForToday)
     }
 
-    @Test("⌘N は、フォーム表示中、配置調整モード、未許可では何もしない")
+    @Test("⌘N は、フォーム表示中、未許可では何もしない")
     func newEventIgnored() {
         #expect(Rules.keyAction(for: .newEvent, state: state(content: .form), context: context()) == .ignore)
-        #expect(Rules.keyAction(for: .newEvent, state: state(mode: .adjusting), context: context()) == .ignore)
         #expect(Rules.keyAction(for: .newEvent, state: state(access: false), context: context()) == .ignore)
     }
 
@@ -129,5 +126,39 @@ struct EventInteractionRulesTests {
     func saveOutsideForm() {
         #expect(Rules.keyAction(for: .save, state: state(content: .detail), context: context()) == .passThrough)
         #expect(Rules.keyAction(for: .save, state: state(), context: context()) == .passThrough)
+    }
+
+    // MARK: - ⌘1 / ⌘2
+
+    @Test("最前面表示で何も出していなければ切り替える")
+    func displayModeKeys() {
+        #expect(Rules.keyAction(for: .showMonth, state: state(mode: .peek), context: context()) == .setDisplayMode(.month))
+        #expect(Rules.keyAction(for: .showWeek, state: state(mode: .peek), context: context()) == .setDisplayMode(.week))
+    }
+
+    @Test("アクセス未許可でも切り替える")
+    func displayModeKeysWithoutAccess() {
+        #expect(Rules.keyAction(for: .showMonth, state: state(access: false), context: context()) == .setDisplayMode(.month))
+        #expect(Rules.keyAction(for: .showWeek, state: state(access: false), context: context()) == .setDisplayMode(.week))
+    }
+
+    @Test("詳細、一覧、フォームを出している間は無視する", arguments: [
+        Rules.ContentKind.detail, .dayList, .form,
+    ])
+    func displayModeKeysIgnoredWithContent(content: Rules.ContentKind) {
+        #expect(Rules.keyAction(for: .showMonth, state: state(content: content), context: context()) == .ignore)
+        #expect(Rules.keyAction(for: .showWeek, state: state(content: content), context: context()) == .ignore)
+    }
+
+    @Test("確認を出している間は無視する")
+    func displayModeKeysIgnoredWithConfirmation() {
+        #expect(Rules.keyAction(for: .showMonth, state: state(confirmation: true), context: context()) == .ignore)
+        #expect(Rules.keyAction(for: .showWeek, state: state(confirmation: true), context: context()) == .ignore)
+    }
+
+    @Test("壁紙表示では通す")
+    func displayModeKeysPassThroughOnDesktop() {
+        #expect(Rules.keyAction(for: .showMonth, state: state(mode: .desktop), context: context()) == .passThrough)
+        #expect(Rules.keyAction(for: .showWeek, state: state(mode: .desktop), context: context()) == .passThrough)
     }
 }

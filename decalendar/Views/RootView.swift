@@ -8,19 +8,15 @@ struct RootView: View {
     static let outerPadding: CGFloat = 16
     static let gap: CGFloat = 16
 
-    /// 移動のドラッグ開始時のウインドウの枠とマウスの位置。
-    @State private var moveStart: (frame: NSRect, mouse: NSPoint)?
-
     var body: some View {
         VStack(spacing: 0) {
-            // 前面表示中は、ウインドウらしく見せるためにタイトルバーを付ける。
+            // 前面表示中は、タイトルバーの高さだけ場所を空ける。タイトルバーの中身は、つかむ場所と一緒に重ねる層(PeekChrome)に置く。
             if model.isPeeking {
-                PeekTitleBar(model: model)
-                    .transition(.opacity)
+                Color.clear.frame(height: PeekTitleBar.height)
             }
             HStack(alignment: .top, spacing: Self.gap) {
                 SidebarView(model: model)
-                    .frame(width: model.settings.sidebarWidth)
+                    .frame(width: model.sidebarWidth)
                 MainCalendarView(model: model)
             }
             .padding(Self.outerPadding)
@@ -40,40 +36,29 @@ struct RootView: View {
         // 中身がウインドウより大きくなっても、ウインドウの大きさを超えて配置しない。
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
         .clipped()
-        // 配置調整モード中だけ、ボタン以外の場所をドラッグしてウインドウを動かせる。
-        .contentShape(Rectangle())
-        .gesture(moveGesture, including: model.isAdjusting ? .all : .subviews)
+        // タイトルバーとつかむ場所。ウインドウの大きさに合わせて置く(中身がウインドウより高くなっても、下の辺・隅・仕切りはウインドウの中に収まる)。
+        // 「+」の位置の基準も、下の onPreferenceChange に届ける。
+        .overlay {
+            if model.isPeeking {
+                PeekChrome(model: model)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.18), value: model.isPeeking)
         // 月送りのボタンの位置を、ボタン用の小さなウインドウに伝える。
         .onPreferenceChange(FloatingControlFramesKey.self) { anchors in
             model.setFloatingControlAnchors(anchors)
+        }
+        // 壁紙表示のボタンの表示・非表示の設定が変わったことを、ウインドウの管理に伝える。
+        .onChange(of: model.settings.showDesktopButtons) {
+            model.syncDesktopButtons()
         }
         // 予定のポップオーバーの位置の基準を、ポップオーバーの管理に伝える。
         .onPreferenceChange(PopoverAnchorFramesKey.self) { rects in
             model.setPopoverAnchorRects(rects)
         }
-        // 配置調整用のハンドルは、ウインドウ移動のドラッグと競合しないように最前面の層に置く。
-        .overlay {
-            if model.isAdjusting {
-                AdjustingOverlay(model: model)
-            }
-        }
         // タイトルバーの領域も含めてウインドウ全体に広げ、見えている枠とウインドウの端をそろえる。
         .ignoresSafeArea()
-    }
-
-    /// ウインドウを移動するドラッグ。ウインドウ自体が動くため、スクリーン上のマウス位置で計算する。
-    private var moveGesture: some Gesture {
-        DragGesture(minimumDistance: 2)
-            .onChanged { _ in
-                let mouse = NSEvent.mouseLocation
-                let start = moveStart ?? (model.windowFrame, mouse)
-                moveStart = start
-                var frame = start.frame
-                frame.origin.x += mouse.x - start.mouse.x
-                frame.origin.y += mouse.y - start.mouse.y
-                model.setWindowFrame(frame)
-            }
-            .onEnded { _ in moveStart = nil }
     }
 }
 
@@ -93,41 +78,105 @@ private struct PeekWindowBackground: View {
     }
 }
 
+/// 最前面表示中に重ねる、タイトルバーとつかむ場所。
+/// 手前から順に、タイトルバーのボタン、端と隅、仕切り、タイトルバーの帯のドラッグ(ZStack は後に書いたものが手前になる)。
+private struct PeekChrome: View {
+    let model: AppModel
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            TitleBarDragArea(model: model)
+            SidebarSplitter(model: model)
+            ResizeHandles(model: model)
+            PeekTitleBar(model: model)
+                .frame(maxHeight: .infinity, alignment: .top)
+        }
+    }
+}
+
+/// タイトルバーの帯(ウインドウの上端からパネルの上端まで)。ドラッグでウインドウを動かす。
+/// OS のタイトルバーのドラッグは止めてあるため、ここで枠を計算して動かす。ボタンより奥の層に置くので、ボタンの上ではボタンが受け取る。
+private struct TitleBarDragArea: View {
+    let model: AppModel
+
+    /// ドラッグ開始時のウインドウの枠とマウスの位置。
+    @State private var moveStart: (frame: NSRect, mouse: NSPoint)?
+
+    var body: some View {
+        Color.clear
+            .contentShape(Rectangle())
+            .frame(maxWidth: .infinity)
+            .frame(height: PeekTitleBar.height + RootView.outerPadding)
+            .gesture(moveGesture)
+    }
+
+    /// ウインドウを移動するドラッグ。ウインドウ自体が動くため、スクリーン上のマウス位置で計算する。
+    private var moveGesture: some Gesture {
+        DragGesture(minimumDistance: 2)
+            .onChanged { _ in
+                let mouse = NSEvent.mouseLocation
+                let start = moveStart ?? (model.windowFrame, mouse)
+                moveStart = start
+                var frame = start.frame
+                frame.origin.x += mouse.x - start.mouse.x
+                frame.origin.y += mouse.y - start.mouse.y
+                model.setWindowFrame(frame)
+            }
+            .onEnded { _ in
+                moveStart = nil
+                model.layoutDragDidEnd()
+            }
+    }
+}
+
 /// 前面表示中のタイトルバー。閉じるボタンと、壁紙に戻す方法の案内を表示する。
+/// 配置を変えたときは、「この配置で壁紙に戻す」ボタンを閉じるボタンの隣に出す。
 private struct PeekTitleBar: View {
     let model: AppModel
+
+    /// タイトルバーの高さ。
+    static let height: CGFloat = 36
 
     @State private var isHoveringClose = false
 
     var body: some View {
         HStack(spacing: 10) {
-            Button {
-                model.finishInteraction()
-            } label: {
-                Circle()
-                    .fill(Color(nsColor: .systemRed))
-                    .frame(width: 12, height: 12)
-                    .overlay {
-                        if isHoveringClose {
-                            Image(systemName: "xmark")
-                                .font(.system(size: 7, weight: .bold))
-                                .foregroundStyle(.black.opacity(0.6))
+            HStack(spacing: 8) {
+                Button {
+                    model.finishInteraction()
+                } label: {
+                    Circle()
+                        .fill(Color(nsColor: .systemRed))
+                        .frame(width: 12, height: 12)
+                        .overlay {
+                            if isHoveringClose {
+                                Image(systemName: "xmark")
+                                    .font(.system(size: 7, weight: .bold))
+                                    .foregroundStyle(.black.opacity(0.6))
+                            }
                         }
-                    }
+                }
+                .buttonStyle(.plain)
+                .onHover { isHoveringClose = $0 }
+                .help(model.isPeekLayoutChanged ? "元の配置で壁紙に戻す" : "壁紙に戻す")
+
+                if model.isPeekLayoutChanged {
+                    KeepLayoutButton(model: model)
+                        .transition(.scale(scale: 0.3).combined(with: .opacity))
+                }
             }
-            .buttonStyle(.plain)
-            .onHover { isHoveringClose = $0 }
-            .help("壁紙に戻す")
 
             Text("decalendar")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.secondary)
+                .allowsHitTesting(false)
 
             Spacer()
 
             Text(hint)
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
+                .allowsHitTesting(false)
 
             Button {
                 model.openNewEventForToday()
@@ -142,50 +191,54 @@ private struct PeekTitleBar: View {
             .disabled(!model.canCreateEvent)
             .popoverAnchor(.plusButton)
         }
+        .animation(.spring(duration: 0.35, bounce: 0.4), value: model.isPeekLayoutChanged)
         .padding(.horizontal, 22)
         .padding(.top, 14)
-        .frame(height: 36)
+        .frame(height: Self.height)
     }
 
     private var hint: String {
-        if let hotKey = model.settings.hotKey {
-            return "\(hotKey.displayString) または Esc で壁紙に戻る"
-        }
-        return "Esc で壁紙に戻る"
+        PeekLayout.hint(hotKey: model.settings.hotKey?.displayString, isChanged: model.isPeekLayoutChanged)
     }
 }
 
-/// 配置調整モード中であることを示す枠、リサイズ用のハンドル、幅の仕切り、案内。
-private struct AdjustingOverlay: View {
+/// 「この配置で壁紙に戻す」ボタン。閉じるボタンの隣の、アクセントカラーの丸。
+/// 押すと、今の位置・サイズ・モニター・幅を保存して壁紙に戻る。出た直後に、丸の周りの輪を 1 回だけ広げる。
+private struct KeepLayoutButton: View {
     let model: AppModel
 
+    @State private var isRingExpanded = false
+
     var body: some View {
-        ZStack(alignment: .bottom) {
-            RoundedRectangle(cornerRadius: 24)
-                .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 3, dash: [10, 6]))
+        Button {
+            model.finishInteractionKeepingLayout()
+        } label: {
+            Circle()
+                .fill(Color.accentColor)
+                .frame(width: 12, height: 12)
+                .overlay {
+                    Image(systemName: "pin.fill")
+                        .font(.system(size: 7, weight: .bold))
+                        .foregroundStyle(.white)
+                }
+        }
+        .buttonStyle(.plain)
+        .background {
+            Circle()
+                .stroke(Color.accentColor, lineWidth: 2)
+                .scaleEffect(isRingExpanded ? 2.4 : 1)
+                .opacity(isRingExpanded ? 0 : 0.8)
                 .allowsHitTesting(false)
-
-            ResizeHandles(model: model)
-
-            SidebarSplitter(model: model)
-
-            // 見出しやボタンと重ならないように、案内は下部に表示する。
-            HStack(spacing: 12) {
-                Image(systemName: "arrow.up.and.down.and.arrow.left.and.right")
-                Text("配置を調整中:ドラッグで移動、端や仕切りをドラッグでサイズ変更(Esc キーで終了)")
-                Button("完了") { model.finishInteraction() }
-                    .buttonStyle(.glassProminent)
-            }
-            .font(.callout)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .glassEffect(.regular, in: .capsule)
-            .padding(.bottom, 28)
+        }
+        .help("この配置で壁紙に戻す")
+        .onAppear {
+            withAnimation(.easeOut(duration: 0.7)) { isRingExpanded = true }
         }
     }
 }
 
-/// サブカレンダーとメインカレンダーの間の仕切り。ドラッグしてサブカレンダーの幅を変える。
+/// サブカレンダーとメインカレンダーの間の仕切り。ドラッグしてサブカレンダーの幅(仮の幅)を変える。
+/// ふだんは何も描かず、マウスを乗せている間とドラッグ中だけ、縦の線を出す。
 private struct SidebarSplitter: View {
     let model: AppModel
 
@@ -196,7 +249,11 @@ private struct SidebarSplitter: View {
     var body: some View {
         GeometryReader { geometry in
             let padding = RootView.outerPadding
-            let centerX = padding + model.settings.sidebarWidth + RootView.gap / 2
+            let centerX = padding + model.sidebarWidth + RootView.gap / 2
+            // パネルの上端から下端まで。
+            let top = PeekTitleBar.height + padding
+            let bottom = geometry.size.height - padding
+            let isActive = isHovering || dragStart != nil
 
             ZStack {
                 Rectangle()
@@ -204,14 +261,14 @@ private struct SidebarSplitter: View {
                     .contentShape(Rectangle())
 
                 Capsule()
-                    .fill(Color.accentColor)
-                    .stroke(Color.white, lineWidth: 2)
-                    .frame(width: 8, height: 64)
-                    .scaleEffect(isHovering || dragStart != nil ? 1.25 : 1)
-                    .animation(.easeOut(duration: 0.12), value: isHovering || dragStart != nil)
+                    .fill(Color.accentColor.opacity(0.8))
+                    .frame(width: 2)
+                    .opacity(isActive ? 1 : 0)
+                    .animation(.easeOut(duration: 0.12), value: isActive)
+                    .allowsHitTesting(false)
             }
-            .frame(width: RootView.gap, height: max(geometry.size.height - padding * 2 - 160, 64))
-            .position(x: centerX, y: geometry.size.height / 2)
+            .frame(width: RootView.gap, height: max(bottom - top, 0))
+            // マウスの判定が仕切りの 16pt だけになるように、位置を決める前に付ける。
             .pointerStyle(.columnResize)
             .onHover { isHovering = $0 }
             .gesture(
@@ -219,21 +276,16 @@ private struct SidebarSplitter: View {
                     .onChanged { _ in
                         // 仕切り自体が動くため、ビュー座標ではなくスクリーン上のマウス位置を使う。
                         let mouseX = NSEvent.mouseLocation.x
-                        let start = dragStart ?? (model.settings.sidebarWidth, mouseX)
+                        let start = dragStart ?? (model.sidebarWidth, mouseX)
                         dragStart = start
-                        model.settings.sidebarWidth = clampedWidth(start.width + Double(mouseX - start.mouseX))
+                        model.setSidebarWidth(start.width + Double(mouseX - start.mouseX))
                     }
-                    .onEnded { _ in dragStart = nil }
+                    .onEnded { _ in
+                        dragStart = nil
+                        model.layoutDragDidEnd()
+                    }
             )
+            .position(x: centerX, y: (top + bottom) / 2)
         }
-    }
-
-    /// サブカレンダーの幅を、設定の範囲内かつメインカレンダーの幅を確保できる範囲に収める。
-    private func clampedWidth(_ width: Double) -> Double {
-        let range = AppSettings.sidebarWidthRange
-        let mainMinimum = 360.0
-        let available = model.windowFrame.width - RootView.outerPadding * 2 - RootView.gap - mainMinimum
-        let upper = max(range.lowerBound, min(range.upperBound, available))
-        return min(max(width, range.lowerBound), upper)
     }
 }

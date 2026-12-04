@@ -5,6 +5,7 @@ import SwiftUI
 enum FloatingControlID: CaseIterable, Hashable {
     case main
     case mini
+    case viewMode
 }
 
 // MARK: - 配置の基準(カレンダー本体側)
@@ -20,12 +21,12 @@ struct FloatingControlFramesKey: PreferenceKey {
 
 extension View {
     /// カレンダー本体に置いたボタンを配置の基準にする。
-    /// 通常時は本体のボタンを透明にして場所だけ取り、同じ位置に別ウインドウのボタンを重ねる。
-    /// 最前面表示中・配置調整モード中は本体のボタンをそのまま表示して使う。
-    func floatingControlAnchor(_ id: FloatingControlID, isInteractive: Bool) -> some View {
+    /// 通常時は本体のボタンを透明にして場所だけ取り、同じ位置に別ウインドウのボタンを重ねる(ボタンを表示しない設定のときは重ねない)。
+    /// 最前面表示中は本体のボタンをそのまま表示して使う。
+    func floatingControlAnchor(_ id: FloatingControlID, isPeeking: Bool) -> some View {
         self
-            .opacity(isInteractive ? 1 : 0)
-            .allowsHitTesting(isInteractive)
+            .opacity(isPeeking ? 1 : 0)
+            .allowsHitTesting(isPeeking)
             .background {
                 GeometryReader { geometry in
                     Color.clear.preference(key: FloatingControlFramesKey.self, value: [id: geometry.frame(in: .global)])
@@ -61,8 +62,11 @@ final class FloatingControlsController {
     private var panels: [FloatingControlID: FloatingControlPanel] = [:]
     private var anchors: [FloatingControlID: CGRect] = [:]
     private var isVisible = true
+    /// 壁紙表示でボタンを出すか(設定)。最前面表示中は、この値に関係なく本体のボタンを使う。
+    private var showsInDesktop: Bool
 
     init(model: AppModel) {
+        showsInDesktop = model.settings.showDesktopButtons
         for id in FloatingControlID.allCases {
             let panel = FloatingControlPanel(
                 contentRect: .zero,
@@ -91,16 +95,22 @@ final class FloatingControlsController {
         layout(in: windowFrame)
     }
 
-    /// 配置調整モード中は隠し、本体のボタンを使う。
+    /// 壁紙表示のときに出す(最前面表示中は隠し、本体のボタンを使う)。実際に出すかは `showsInDesktop` も合わせて決める。
     func setVisible(_ visible: Bool, windowFrame: NSRect) {
         isVisible = visible
+        layout(in: windowFrame)
+    }
+
+    /// 壁紙表示でボタンを出すかを変える。
+    func setShowsInDesktop(_ shows: Bool, windowFrame: NSRect) {
+        showsInDesktop = shows
         layout(in: windowFrame)
     }
 
     /// カレンダー本体の位置に合わせて、各ボタンのウインドウを重ねる。
     func layout(in windowFrame: NSRect) {
         for (id, panel) in panels {
-            guard isVisible, let anchor = anchors[id], anchor.width > 0, anchor.height > 0 else {
+            guard isVisible, showsInDesktop, let anchor = anchors[id], anchor.width > 0, anchor.height > 0 else {
                 panel.orderOut(nil)
                 continue
             }
@@ -132,6 +142,7 @@ private struct FloatingControlView: View {
             switch id {
             case .main: MainNavigationButtons(model: model)
             case .mini: MiniNavigationButtons(model: model)
+            case .viewMode: MainViewModeToggle(model: model)
             }
         }
         // パネル背景と同じく、背景が薄いときは文字に影を付ける。

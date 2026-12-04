@@ -1,8 +1,9 @@
 import AppKit
 import SwiftUI
 
-/// 配置調整モード中に、ウインドウの 4 辺と 4 隅に表示するリサイズ用のハンドル。
-/// 標準のウインドウ端の当たり判定は数 pt しかないため、広い当たり判定を持つハンドルを自前で用意する。
+/// 最前面表示中に、ウインドウの 4 辺と 4 隅に置く、見えないリサイズ用の当たり判定。
+/// 標準のウインドウ端の当たり判定は数 pt しかないため、広い当たり判定を自前で用意する。
+/// マウスを乗せると、カーソルがサイズ変更の形になる。
 struct ResizeHandles: View {
     let model: AppModel
 
@@ -32,7 +33,6 @@ enum ResizeHandle: CaseIterable {
     private var movesBottom: Bool { [.bottom, .bottomLeft, .bottomRight].contains(self) }
     private var movesLeft: Bool { [.left, .topLeft, .bottomLeft].contains(self) }
     private var movesRight: Bool { [.right, .topRight, .bottomRight].contains(self) }
-    var isCorner: Bool { movesTop != movesBottom && movesLeft != movesRight }
 
     /// ビュー座標(左上原点)での当たり判定の範囲。
     func rect(in size: CGSize) -> CGRect {
@@ -81,54 +81,32 @@ private struct ResizeHandleView: View {
 
     /// ドラッグ開始時のウインドウの枠とマウスの位置。
     @State private var dragStart: (frame: NSRect, mouse: NSPoint)?
-    @State private var isHovering = false
 
     var body: some View {
-        ZStack {
-            // 当たり判定(透明)
-            Rectangle()
-                .fill(Color.clear)
-                .contentShape(Rectangle())
-
-            indicator
-                .scaleEffect(isHovering || dragStart != nil ? 1.25 : 1)
-                .animation(.easeOut(duration: 0.12), value: isHovering || dragStart != nil)
-        }
-        .pointerStyle(.frameResize(position: handle.pointerPosition))
-        .onHover { isHovering = $0 }
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in
-                    // ドラッグ中にウインドウ自体が動くため、ビュー座標ではなくスクリーン上のマウス位置を使う。
-                    let mouse = NSEvent.mouseLocation
-                    let start = dragStart ?? (model.windowFrame, mouse)
-                    dragStart = start
-                    let frame = handle.resized(
-                        start.frame,
-                        dx: mouse.x - start.mouse.x,
-                        dy: mouse.y - start.mouse.y,
-                        minimumSize: DesktopWindowController.minimumSize
-                    )
-                    model.setWindowFrame(frame)
-                }
-                .onEnded { _ in dragStart = nil }
-        )
-    }
-
-    /// 目に見えるつまみ。辺は中央に棒、隅は丸。
-    @ViewBuilder
-    private var indicator: some View {
-        if handle.isCorner {
-            Circle()
-                .fill(Color.accentColor)
-                .stroke(Color.white, lineWidth: 2)
-                .frame(width: 14, height: 14)
-        } else {
-            let isHorizontal = handle == .top || handle == .bottom
-            Capsule()
-                .fill(Color.accentColor)
-                .stroke(Color.white, lineWidth: 2)
-                .frame(width: isHorizontal ? 64 : 8, height: isHorizontal ? 8 : 64)
-        }
+        // 当たり判定(透明)
+        Rectangle()
+            .fill(Color.clear)
+            .contentShape(Rectangle())
+            .pointerStyle(.frameResize(position: handle.pointerPosition))
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { _ in
+                        // ドラッグ中にウインドウ自体が動くため、ビュー座標ではなくスクリーン上のマウス位置を使う。
+                        let mouse = NSEvent.mouseLocation
+                        let start = dragStart ?? (model.windowFrame, mouse)
+                        dragStart = start
+                        let frame = handle.resized(
+                            start.frame,
+                            dx: mouse.x - start.mouse.x,
+                            dy: mouse.y - start.mouse.y,
+                            minimumSize: DesktopWindowController.minimumSize
+                        )
+                        model.setWindowFrame(frame)
+                    }
+                    .onEnded { _ in
+                        dragStart = nil
+                        model.layoutDragDidEnd()
+                    }
+            )
     }
 }

@@ -35,6 +35,8 @@ struct SettingsView: View {
             MenuBarSettingsPane(settings: model.settings)
         case .upcoming:
             UpcomingSettingsPane(settings: model.settings)
+        case .ai:
+            AIIntegrationSettingsPane(model: model)
         }
     }
 }
@@ -45,6 +47,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable {
     case calendars
     case menuBar
     case upcoming
+    case ai
 
     var id: Self { self }
 
@@ -55,6 +58,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable {
         case .calendars: "カレンダー"
         case .menuBar: "メニューバー"
         case .upcoming: "今後の予定"
+        case .ai: "AI 連携"
         }
     }
 
@@ -65,6 +69,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable {
         case .calendars: "calendar"
         case .menuBar: "menubar.rectangle"
         case .upcoming: "list.bullet"
+        case .ai: "sparkles"
         }
     }
 }
@@ -92,7 +97,7 @@ private struct GeneralSettingsPane: View {
             } header: {
                 Text("ホットキー")
             } footer: {
-                Text("どのアプリを使っていても、このキーでカレンダーを最前面に表示します。表示中は日付のクリックや今後の予定のスクロールができます。もう一度押すか、Esc キーかほかの場所のクリックで元に戻ります。")
+                Text("どのアプリからでも、このキーで最前面に表示します。")
                     .foregroundStyle(.secondary)
             }
 
@@ -110,7 +115,7 @@ private struct GeneralSettingsPane: View {
                 } header: {
                     Text("アップデート")
                 } footer: {
-                    Text("自動ダウンロードをオンにすると、新しいバージョンは次にアプリを終了したときにインストールされます。")
+                    Text("自動ダウンロードしたものは、次の終了時に入れます。")
                         .foregroundStyle(.secondary)
                 }
             }
@@ -158,7 +163,7 @@ private struct AppearanceSettingsPane: View {
                     }
                 }
             } footer: {
-                Text("0% にすると背景を表示せず、文字だけを壁紙の上に表示します。")
+                Text("0% では文字だけを壁紙の上に表示します。")
                     .foregroundStyle(.secondary)
             }
 
@@ -177,7 +182,14 @@ private struct AppearanceSettingsPane: View {
                 }
                 .disabled(settings.fontScale == 1)
             } footer: {
-                Text("デスクトップのカレンダーの文字の大きさを 80〜160% の範囲で変えます。")
+                Text("80〜160% の範囲で変えます。")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                Toggle("壁紙表示でボタンを表示", isOn: $settings.showDesktopButtons)
+            } footer: {
+                Text("オフでも、最前面に表示したときは出ます。")
                     .foregroundStyle(.secondary)
             }
         }
@@ -250,7 +262,7 @@ private struct MenuBarSettingsPane: View {
             Section {
                 Toggle("次の予定を表示", isOn: $settings.menuBarEventEnabled)
             } footer: {
-                Text("メニューバーのアイコンの右に、次の予定または進行中の予定を表示します。進行中は残り時間を表示します。表示するカレンダーは「カレンダー」の「メニューバー」の列で選びます。")
+                Text("表示するカレンダーは「カレンダー」で選びます。")
                     .foregroundStyle(.secondary)
             }
 
@@ -265,11 +277,7 @@ private struct MenuBarSettingsPane: View {
                 Toggle("終日の予定を表示", isOn: $settings.menuBarShowAllDay)
                 Toggle("タイトルを隠す", isOn: $settings.menuBarHideTitle)
             } footer: {
-                Text("""
-                    会議 URL は Zoom、Google Meet、Microsoft Teams、Webex が対象です。会議 URL がある予定を表示している間は、メニューの先頭に「会議に参加」が出ます。
-                    終日の予定は、時刻のある予定を表示していないときだけ表示します。
-                    「タイトルを隠す」をオンにすると、「5分後」「あと25分」のように時間だけを表示します(画面共有時など)。
-                    """)
+                Text("会議 URL は Zoom、Meet、Teams、Webex が対象です。")
                     .foregroundStyle(.secondary)
             }
             .disabled(!settings.menuBarEventEnabled)
@@ -290,7 +298,7 @@ private struct UpcomingSettingsPane: View {
                     Text("表示日数:\(settings.upcomingDays) 日")
                 }
             } footer: {
-                Text("サブカレンダーの「今後の予定」に、今日から何日分の予定を表示するかを 1〜14 日で選びます。")
+                Text("今日から何日分の予定を表示するかを選びます。")
                     .foregroundStyle(.secondary)
             }
         }

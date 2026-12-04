@@ -40,9 +40,15 @@ final class AppSettings {
         static let backgroundOpacity = "backgroundOpacity"
         static let sidebarWidth = "sidebarWidth"
         static let fontScale = "fontScale"
+        static let showDesktopButtons = "showDesktopButtons"
         static let hotKey = "hotKey"
         static let hotKeyCleared = "hotKeyCleared"
         static let lastCreatedEventCalendarID = "lastCreatedEventCalendarID"
+        static let aiIntegrationEnabled = "aiIntegrationEnabled"
+        static let aiCreateAllowed = "aiCreateAllowed"
+        static let aiUpdateAllowed = "aiUpdateAllowed"
+        static let aiDeleteAllowed = "aiDeleteAllowed"
+        static let aiNewEventCalendarID = "aiNewEventCalendarID"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -117,6 +123,11 @@ final class AppSettings {
         didSet { defaults.set(fontScale, forKey: Keys.fontScale) }
     }
 
+    /// 壁紙表示で、月送りなどのボタンを表示するか(F3)。最前面表示中は、設定に関係なく表示する。
+    var showDesktopButtons: Bool {
+        didSet { defaults.set(showDesktopButtons, forKey: Keys.showDesktopButtons) }
+    }
+
     /// カレンダーを最前面に表示するグローバルホットキー。nil は未設定(ホットキーなし)。
     var hotKey: HotKeyShortcut? {
         didSet {
@@ -142,8 +153,44 @@ final class AppSettings {
         }
     }
 
+    /// AI 連携(F12)を有効にするか。
+    var aiIntegrationEnabled: Bool {
+        didSet { defaults.set(aiIntegrationEnabled, forKey: Keys.aiIntegrationEnabled) }
+    }
+
+    /// AI からの予定の作成を許可するか。
+    var aiCreateAllowed: Bool {
+        didSet { defaults.set(aiCreateAllowed, forKey: Keys.aiCreateAllowed) }
+    }
+
+    /// AI からの予定の変更を許可するか。
+    var aiUpdateAllowed: Bool {
+        didSet { defaults.set(aiUpdateAllowed, forKey: Keys.aiUpdateAllowed) }
+    }
+
+    /// AI からの予定の削除を許可するか。
+    var aiDeleteAllowed: Bool {
+        didSet { defaults.set(aiDeleteAllowed, forKey: Keys.aiDeleteAllowed) }
+    }
+
+    /// AI が、カレンダーを指定せずに予定を作るときのカレンダーの識別子。nil は macOS の既定のカレンダー。
+    var aiNewEventCalendarID: String? {
+        didSet {
+            if let aiNewEventCalendarID {
+                defaults.set(aiNewEventCalendarID, forKey: Keys.aiNewEventCalendarID)
+            } else {
+                defaults.removeObject(forKey: Keys.aiNewEventCalendarID)
+            }
+        }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        aiIntegrationEnabled = defaults.bool(forKey: Keys.aiIntegrationEnabled)
+        aiCreateAllowed = defaults.bool(forKey: Keys.aiCreateAllowed)
+        aiUpdateAllowed = defaults.bool(forKey: Keys.aiUpdateAllowed)
+        aiDeleteAllowed = defaults.bool(forKey: Keys.aiDeleteAllowed)
+        aiNewEventCalendarID = defaults.string(forKey: Keys.aiNewEventCalendarID)
         lastCreatedEventCalendarID = defaults.string(forKey: Keys.lastCreatedEventCalendarID)
         displayMode = defaults.string(forKey: Keys.displayMode).flatMap(DisplayMode.init(rawValue:)) ?? .month
         let storedHidden = Set(defaults.stringArray(forKey: Keys.hiddenCalendarIDs) ?? [])
@@ -166,6 +213,7 @@ final class AppSettings {
         sidebarWidth = min(max(storedWidth, Self.sidebarWidthRange.lowerBound), Self.sidebarWidthRange.upperBound)
         let storedScale = defaults.object(forKey: Keys.fontScale) as? Double ?? 1
         fontScale = min(max(storedScale, Self.fontScaleRange.lowerBound), Self.fontScaleRange.upperBound)
+        showDesktopButtons = defaults.object(forKey: Keys.showDesktopButtons) as? Bool ?? true
         if let data = defaults.data(forKey: Keys.hotKey),
            let stored = try? JSONDecoder().decode(HotKeyShortcut.self, from: data) {
             hotKey = stored
@@ -197,6 +245,15 @@ final class AppSettings {
             if visible { subHiddenCalendarIDs.remove(id) } else { subHiddenCalendarIDs.insert(id) }
         case .menuBar:
             if visible { menuBarHiddenCalendarIDs.remove(id) } else { menuBarHiddenCalendarIDs.insert(id) }
+        }
+    }
+
+    /// その書き込みの操作を、AI に許可しているか。
+    func isAIWriteAllowed(_ permission: MCPWritePermission) -> Bool {
+        switch permission {
+        case .create: aiCreateAllowed
+        case .update: aiUpdateAllowed
+        case .delete: aiDeleteAllowed
         }
     }
 

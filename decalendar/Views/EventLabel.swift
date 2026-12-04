@@ -89,14 +89,14 @@ struct MoreLabel: View {
 
 extension View {
     /// 最前面表示中だけ反応するタップ。行の幅全体で押せるようにする。
-    /// 壁紙表示・配置調整モードでは無効にして、クリックをこれまでどおりに扱う。
+    /// 壁紙表示では無効にして、クリックをこれまでどおりに扱う。
     func peekTapGesture(count: Int = 1, isEnabled: Bool, perform action: @escaping () -> Void) -> some View {
         contentShape(Rectangle())
             .gesture(TapGesture(count: count).onEnded { action() }, including: isEnabled ? .all : .subviews)
     }
 
     /// 最前面表示中だけ、マウスを乗せたときのカーソルを指の形(クリックできることを表す形)にする。
-    /// 壁紙表示・配置調整モードでは既定のカーソルのままにする。`peekTapGesture` の外側に付け、行の幅全体で効かせる。
+    /// 壁紙表示では既定のカーソルのままにする。`peekTapGesture` の外側に付け、行の幅全体で効かせる。
     func peekLinkPointer(isEnabled: Bool) -> some View {
         pointerStyle(isEnabled ? .link : nil)
     }

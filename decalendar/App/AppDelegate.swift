@@ -11,6 +11,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.start()
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        model.stopMCP()
+    }
+
     /// ユニットテストのホストとして起動されたか(テストの実行時に Xcode が設定する環境変数で判定する)。
     private static var isRunningUnitTests: Bool {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil

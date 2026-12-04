@@ -137,7 +137,7 @@ enum EventFormLogic {
         var canSave = true
         var message: String?
 
-        if draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if isTitleBlank(draft.title) {
             canSave = false
         }
 
@@ -162,6 +162,11 @@ enum EventFormLogic {
         }
 
         return Validation(canSave: canSave, message: message)
+    }
+
+    /// タイトルが空(空白と改行だけを含む)か。
+    static func isTitleBlank(_ title: String) -> Bool {
+        title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     // MARK: - 書き込む値
