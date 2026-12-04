@@ -5,7 +5,7 @@ struct PeekLayoutSession: Equatable {
     /// これ未満の違いは、変えていないとみなす。
     static let tolerance: CGFloat = 0.5
 
-    private(set) var baselineFrame: CGRect
+    let baselineFrame: CGRect
     let baselineSidebarWidth: Double
     private(set) var frame: CGRect
     var sidebarWidth: Double
@@ -31,13 +31,6 @@ struct PeekLayoutSession: Equatable {
     /// OS が枠を変えた(モニターの抜き差しなど)。今の枠だけを更新し、「変えた」には数えない。
     mutating func systemDidChangeFrame(_ frame: CGRect) {
         self.frame = frame
-    }
-
-    /// 「位置とサイズを初期状態に戻す」の後。枠の基準と今の枠を frame にし、使う人が枠を変えた印を消す。
-    mutating func rebaseFrame(to frame: CGRect) {
-        baselineFrame = frame
-        self.frame = frame
-        isFrameEditedByUser = false
     }
 
     /// 幅が基準と違う、または使う人が枠を変えていて今の枠が基準と違う。

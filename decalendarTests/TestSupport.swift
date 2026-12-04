@@ -226,8 +226,8 @@ final class FakeWindowController: DesktopWindowControlling {
     /// `endInteraction` が true のときに返す値(位置を保存できたか)。
     var savesPlacement = true
     private(set) var restoreFormKeyCount = 0
-    /// `resetPlacement` で `frame` にする値。nil なら何もしない。
-    var resetFrame: CGRect?
+    /// `setShowsDesktopButtons` に渡された値。
+    private(set) var showsDesktopButtons: [Bool] = []
 
     init(frame: CGRect) {
         self.frame = frame
@@ -247,14 +247,12 @@ final class FakeWindowController: DesktopWindowControlling {
         self.frame = frame
         onSetFrame?(frame)
     }
-    func resetPlacement() {
-        if let resetFrame { frame = resetFrame }
-    }
     func screensDidChange() {}
     func syncEventPopover() {}
     func setPopoverAnchorRects(_ rects: [PopoverAnchor: CGRect]) {}
     func commitPopoverEditing(then action: @escaping () -> Void) { action() }
     func setFloatingControlAnchors(_ anchors: [FloatingControlID: CGRect]) {}
+    func setShowsDesktopButtons(_ shows: Bool) { showsDesktopButtons.append(shows) }
 
     func restoreFormKeyIfNeeded() {
         restoreFormKeyCount += 1

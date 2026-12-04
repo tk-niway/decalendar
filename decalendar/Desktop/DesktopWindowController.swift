@@ -17,7 +17,7 @@ private final class DesktopHostingView<Content: View>: NSHostingView<Content> {
 }
 
 /// 壁紙レイヤー表示(F3)と、移動・サイズ変更(F7)を担当する。
-/// 月送りのボタンは FloatingControlsController が別の小さなウインドウに表示する。
+/// 月送りのボタンは(表示する設定のとき)FloatingControlsController が別の小さなウインドウに表示する。
 final class DesktopWindowController: DesktopWindowControlling {
     /// 壁紙のすぐ上、デスクトップのアイコンより下のレベル(通常時)。
     private static let desktopLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) + 1)
@@ -183,7 +183,7 @@ final class DesktopWindowController: DesktopWindowControlling {
 
     private func applyDesktopMode() {
         window.level = Self.desktopLevel
-        // 通常時はクリックを受け付けず、すべてデスクトップに届ける(月送りのボタンは別ウインドウで受け取る)。
+        // 通常時はクリックを受け付けず、すべてデスクトップに届ける(月送りのボタンは、表示する設定のとき別ウインドウで受け取る)。
         window.ignoresMouseEvents = true
     }
 
@@ -216,6 +216,10 @@ final class DesktopWindowController: DesktopWindowControlling {
         floatingControls.setAnchors(anchors, windowFrame: window.frame)
     }
 
+    func setShowsDesktopButtons(_ shows: Bool) {
+        floatingControls.setShowsInDesktop(shows, windowFrame: window.frame)
+    }
+
     // MARK: - 位置とサイズ
 
     var frame: NSRect { window.frame }
@@ -231,12 +235,6 @@ final class DesktopWindowController: DesktopWindowControlling {
             screens: Self.placementScreens(), minimumSize: Self.minimumSize
         )
         setWindowFrame(constrained)
-    }
-
-    func resetPlacement() {
-        UserDefaults.standard.removeObject(forKey: Keys.frame)
-        UserDefaults.standard.removeObject(forKey: Keys.displayID)
-        setWindowFrame(Self.initialFrame())
     }
 
     func screensDidChange() {

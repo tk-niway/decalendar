@@ -33,6 +33,34 @@ struct AppSettingsTests {
         #expect(defaults.object(forKey: "lastCreatedEventCalendarID") == nil)
     }
 
+    // MARK: - 壁紙表示のボタン(F3)
+
+    @Test("壁紙表示でボタンを表示するかの初期値は、オン")
+    func showDesktopButtonsDefaultsToTrue() {
+        let (defaults, name) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        #expect(AppSettings(defaults: defaults).showDesktopButtons)
+    }
+
+    @Test("壁紙表示でボタンを表示するかは、作り直した設定でも読める")
+    func showDesktopButtonsPersists() {
+        let (defaults, name) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = AppSettings(defaults: defaults)
+        settings.showDesktopButtons = false
+        #expect(!AppSettings(defaults: defaults).showDesktopButtons)
+        settings.showDesktopButtons = true
+        #expect(AppSettings(defaults: defaults).showDesktopButtons)
+    }
+
+    @Test("壁紙表示でボタンを表示するかは、キー showDesktopButtons に Bool で保存する")
+    func showDesktopButtonsKey() {
+        let (defaults, name) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        AppSettings(defaults: defaults).showDesktopButtons = false
+        #expect(defaults.object(forKey: "showDesktopButtons") as? Bool == false)
+    }
+
     // MARK: - AI 連携(F12)
 
     @Test("AI 連携の初期値は、すべてオフで、カレンダーはなし(macOS の既定)")

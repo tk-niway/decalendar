@@ -9,12 +9,13 @@ protocol DesktopWindowControlling: AnyObject {
     @discardableResult func endInteraction(keepingPlacement: Bool) -> Bool
     /// 自前のドラッグから枠を変える(帯の制限を当てはめる)。
     func setFrame(_ frame: CGRect)
-    func resetPlacement()
     func screensDidChange()
     func syncEventPopover()
     func setPopoverAnchorRects(_ rects: [PopoverAnchor: CGRect])
     func commitPopoverEditing(then action: @escaping () -> Void)
     func setFloatingControlAnchors(_ anchors: [FloatingControlID: CGRect])
+    /// 壁紙表示でボタン用のウインドウを出すか。最前面表示中の変更は、壁紙に戻ったときに反映する。
+    func setShowsDesktopButtons(_ shows: Bool)
     /// フォームを開いていれば、ポップオーバーのウインドウをキーに戻す。
     func restoreFormKeyIfNeeded()
 }

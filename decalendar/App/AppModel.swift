@@ -3,7 +3,7 @@ import Observation
 
 /// カレンダーの操作状態。
 enum InteractionMode {
-    /// 通常時(壁紙レイヤー)。月送りのボタン以外はクリックを受け付けない。
+    /// 通常時(壁紙レイヤー)。月送りなどのボタン(表示する設定のとき)以外はクリックを受け付けない。
     case desktop
     /// ホットキーで最前面に表示している。カレンダー全体を操作でき、今後の予定もスクロールできる。
     /// タイトルバーのドラッグでの移動、端と隅でのサイズ変更、仕切りでの幅の変更もできる(F7)。
@@ -526,12 +526,6 @@ final class AppModel {
 
     // MARK: - 位置とサイズ
 
-    /// 位置とサイズを初期状態に戻す。最前面表示中なら、枠の基準も初期状態に置き直す。
-    func resetPlacement() {
-        windowController?.resetPlacement()
-        peekLayout?.rebaseFrame(to: windowFrame)
-    }
-
     var windowFrame: NSRect {
         windowController?.frame ?? .zero
     }
@@ -577,6 +571,11 @@ final class AppModel {
     /// カレンダー本体の中の月送りのボタンの位置。ボタン用の小さなウインドウをそこに重ねる。
     func setFloatingControlAnchors(_ anchors: [FloatingControlID: CGRect]) {
         windowController?.setFloatingControlAnchors(anchors)
+    }
+
+    /// 設定「壁紙表示でボタンを表示」の値を、ボタン用のウインドウの管理に伝える。
+    func syncDesktopButtons() {
+        windowController?.setShowsDesktopButtons(settings.showDesktopButtons)
     }
 
     // MARK: - システムのイベント

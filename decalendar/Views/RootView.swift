@@ -49,6 +49,10 @@ struct RootView: View {
         .onPreferenceChange(FloatingControlFramesKey.self) { anchors in
             model.setFloatingControlAnchors(anchors)
         }
+        // 壁紙表示のボタンの表示・非表示の設定が変わったことを、ウインドウの管理に伝える。
+        .onChange(of: model.settings.showDesktopButtons) {
+            model.syncDesktopButtons()
+        }
         // 予定のポップオーバーの位置の基準を、ポップオーバーの管理に伝える。
         .onPreferenceChange(PopoverAnchorFramesKey.self) { rects in
             model.setPopoverAnchorRects(rects)

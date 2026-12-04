@@ -31,9 +31,10 @@ struct MenuBarContent: View {
         Button(peekTitle) {
             model.togglePeek()
         }
-        Button("位置とサイズを初期状態に戻す") {
-            model.resetPlacement()
-        }
+        Toggle("壁紙表示でボタンを表示", isOn: Binding(
+            get: { model.settings.showDesktopButtons },
+            set: { model.settings.showDesktopButtons = $0 }
+        ))
 
         Divider()
 
