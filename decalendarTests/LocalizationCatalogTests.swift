@@ -37,7 +37,7 @@ struct LocalizationCatalogTests {
             for (_, forms) in variations {
                 for (_, form) in (forms as? [String: Any] ?? [:]) {
                     let unit = (form as? [String: Any])?["stringUnit"] as? [String: Any]
-                    result.append(unit.flatMap(translated))
+                    result.append(unit.flatMap { translated($0) })
                 }
             }
             return result.isEmpty ? [nil] : result
@@ -50,7 +50,7 @@ struct LocalizationCatalogTests {
         return value
     }
 
-    private static let catalogs = ["Localizable.xcstrings", "InfoPlist.xcstrings"]
+    private nonisolated static let catalogs = ["Localizable.xcstrings", "InfoPlist.xcstrings"]
 
     // MARK: - 網羅
 
@@ -77,7 +77,7 @@ struct LocalizationCatalogTests {
         for entry in try Self.load(name) where entry.shouldTranslate {
             if Self.isSemanticKey(entry.key) { continue }
             // 位置の指定(%1$@)は、同じ並びのときは % に直して比べる。
-            if Self.values(entry, language: "ja").map({ $0.map(Self.removingPositions) }) != [entry.key] { problems.append(entry.key) }
+            if Self.values(entry, language: "ja").map({ $0.map { Self.removingPositions($0) } }) != [entry.key] { problems.append(entry.key) }
         }
         #expect(problems.isEmpty, Comment(rawValue: "ja の値がキーと違う:\n" + problems.joined(separator: "\n")))
     }
@@ -145,6 +145,32 @@ struct LocalizationCatalogTests {
             }
         }
         #expect(problems.isEmpty, Comment(rawValue: "位置の指定がない:\n" + problems.joined(separator: "\n")))
+    }
+
+    // MARK: - 中国語の句読点
+
+    @Test("中国語の訳は、句読点とかっこが全角(, ? : ! ; ( ) がない)。書式指定子、時刻、日時の例の中は除く", arguments: ["Localizable.xcstrings", "InfoPlist.xcstrings"])
+    func chinesePunctuationIsFullWidth(name: String) throws {
+        let ignored = [
+            #"%(\d+\$)?[-+ 0#]*\d*(\.\d+)?(ll|l|h)?[@dsfuxXc]"#,
+            #"\d{4}-\d{2}-\d{2}T[\d:+\-]+"#,
+            #"\d:\d"#,
+            #"https?://\S+"#,
+        ]
+        var problems: [String] = []
+        for entry in try Self.load(name) where entry.shouldTranslate {
+            for language in ["zh-Hans", "zh-Hant"] {
+                for case var value? in Self.values(entry, language: language) {
+                    for pattern in ignored {
+                        value = value.replacingOccurrences(of: pattern, with: "", options: .regularExpression)
+                    }
+                    if value.contains(where: { ",?:!;()".contains($0) }) {
+                        problems.append("\(entry.key) [\(language)] \(value)")
+                    }
+                }
+            }
+        }
+        #expect(problems.isEmpty, Comment(rawValue: "半角の句読点・かっこがある:\n" + problems.joined(separator: "\n")))
     }
 
     // MARK: - 文字の種類

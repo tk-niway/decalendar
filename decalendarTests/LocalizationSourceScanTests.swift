@@ -128,6 +128,10 @@ struct LocalizationSourceScanTests {
         (#"Text("\(x)")"#, 0),
         (#"let a = "abc""#, 0),
         (#"Text(verbatim: "日本")"#, 1),
+        (#"MyText("日本")"#, 1),
+        (#"ContextText("日本")"#, 1),
+        (#"foo.Text("日本")"#, 0),
+        (#"x_Text("日本")"#, 1),
         (#"Text("\(Text(verbatim: "● ").foregroundStyle(c))\(t)（\(s)）")"#, 0),
         (#"let a = "（" + x"#, 1),
     ] as [(String, Int)])
@@ -162,6 +166,8 @@ enum LocalizationScanner {
         let key: String
         /// 直前のコード(空白を除く。直前のリテラルは U+0001)。
         let before: String
+        /// 直前のコード(空白を残す)。識別子の途中かを見るために使う。
+        let rawBefore: String
         /// 直後の最初の文字(空白を除く)。
         let after: Character?
         /// 同じ行か直前の行に `// l10n:keep` がある。
@@ -186,7 +192,20 @@ enum LocalizationScanner {
     static func violations(in source: String) -> [Violation] {
         literals(in: source).compactMap { literal in
             guard containsJapanese(literal.body), !literal.isKept else { return nil }
-            let startsOK = translatedStarts.contains { literal.before.hasSuffix($0) }
+            let startsOK = translatedStarts.contains { start in
+                guard literal.before.hasSuffix(start) else { return false }
+                // 識別子の途中(`MyText(`、`ContextText(` など)は、訳される始まりではない。
+                guard let first = start.first, first.isLetter else { return true }
+                // 空白を残した直前のコードで、始まりの 1 文字目の前の文字を見る(始まりの中の空白は読み飛ばす)。
+                var raw = Array(literal.rawBefore)
+                for expected in start.reversed() {
+                    while let last = raw.last, last.isWhitespace { raw.removeLast() }
+                    guard raw.last == expected else { return true }
+                    raw.removeLast()
+                }
+                guard let previous = raw.last else { return true }
+                return !(previous.isLetter || previous.isNumber || previous == "_")
+            }
             let endsOK = literal.after == ")" || literal.after == ","
             return startsOK && endsOK ? nil : Violation(line: literal.line, body: literal.body)
         }
@@ -223,6 +242,7 @@ enum LocalizationScanner {
         var index = 0
         var line = 1
         var code = ""
+        var rawCode = ""
         var literals: [Literal] = []
         /// `l10n:keep` のコメントがあった行。
         var keepLines: Set<Int> = []
@@ -251,6 +271,7 @@ enum LocalizationScanner {
                     }
                 }
                 if !c.isWhitespace { code.append(c) }
+                rawCode.append(c)
                 index += 1
             }
         }
@@ -288,6 +309,7 @@ enum LocalizationScanner {
         private mutating func readString(hashes: Int) {
             let startLine = line
             let before = String(code.suffix(80))
+            let rawBefore = String(rawCode.suffix(160))
             index += hashes
             var quotes = 1
             if peek(0) == "\"", peek(1) == "\"", peek(2) == "\"" { quotes = 3 }
@@ -303,9 +325,12 @@ enum LocalizationScanner {
                     if peek(escapeLength) == "(" {
                         index += escapeLength + 1
                         let savedCode = code
+                        let savedRaw = rawCode
                         code = ""
+                        rawCode = ""
                         readCode(untilClosingParen: true)
                         code = savedCode
+                        rawCode = savedRaw
                         index += 1  // `)`
                         key += "%@"
                         continue
@@ -325,8 +350,9 @@ enum LocalizationScanner {
             }
             let after = nextNonWhitespace()
             let kept = keepLines.contains(startLine) || keepLines.contains(startLine - 1) || hasKeepComment(onLine: startLine)
-            literals.append(Literal(line: startLine, body: body, key: key, before: before, after: after, isKept: kept))
+            literals.append(Literal(line: startLine, body: body, key: key, before: before, rawBefore: rawBefore, after: after, isKept: kept))
             code.append("\u{1}")
+            rawCode.append("\u{1}")
         }
 
         private func hasPrefix(_ s: String) -> Bool {

@@ -90,6 +90,19 @@ private final class UpdaterDelegate: NSObject, SPUUpdaterDelegate {
         pendingInstallVersion = item.versionString
         return false
     }
+
+    /// 更新の処理が失敗・中止したときは、終了時のインストールを待たない(待つと、再起動で開き直すまで時間がかかる)。
+    /// 「新しい版がない」は失敗ではないので、そのまま残す。
+    func updater(_ updater: SPUUpdater, didAbortWithError error: Error) {
+        let nsError = error as NSError
+        if nsError.domain == SUSparkleErrorDomain, nsError.code == Int(SUError.noUpdateError.rawValue) { return }
+        pendingInstallVersion = nil
+    }
+
+    /// ダウンロードを取り消したとき。
+    func userDidCancelDownload(_ updater: SPUUpdater) {
+        pendingInstallVersion = nil
+    }
 }
 
 /// decalendar は Dock に出ないメニューバーアプリなので、定期確認でアップデートが

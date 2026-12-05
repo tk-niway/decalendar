@@ -1,6 +1,6 @@
 import Foundation
 
-extension AppLanguage {
+nonisolated extension AppLanguage {
     /// 起動時に macOS が決めた表示の言語(Bundle.main の言語)。
     static let current: AppLanguage = {
         Bundle.main.preferredLocalizations.first.flatMap(AppLanguage.init(localization:)) ?? .en
@@ -30,7 +30,7 @@ extension AppLanguage {
     }
 }
 
-extension AppLanguage {
+nonisolated extension AppLanguage {
     /// カレンダーの一覧とアカウントの並び。日本語は今と同じ(`String` の `<`)、
     /// ほかの言語は、その言語の辞書順(`compare` の locale)。
     static func listPrecedes(_ lhs: String, _ rhs: String, language: AppLanguage = .current) -> Bool {
@@ -87,7 +87,7 @@ struct LanguagePreference {
     /// 配列のどれかが 4 つの言語(言語コードが ja、en、zh、yue)に当たるか。
     private static func matchesSupported(_ languages: [String]) -> Bool {
         languages.contains { language in
-            let code = language.split(separator: "-").first.map { $0.lowercased() } ?? ""
+            let code = language.split(whereSeparator: { $0 == "-" || $0 == "_" }).first.map { $0.lowercased() } ?? ""
             return ["ja", "en", "zh", "yue"].contains(code)
         }
     }

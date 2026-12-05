@@ -20,7 +20,9 @@ nonisolated enum AppLanguage: String, CaseIterable, Sendable {
 
     /// 優先する言語の順から、macOS と同じ規則で選ぶ。当たらなければ .en。
     static func resolve(preferredLanguages: [String]) -> AppLanguage {
-        let matched = Bundle.preferredLocalizations(from: allCodes, forPreferences: preferredLanguages)
+        // `en_US`、`zh_TW` のような `_` 区切りも、macOS と同じく `en-US`、`zh-TW` として扱う。
+        let normalized = preferredLanguages.map { $0.replacingOccurrences(of: "_", with: "-") }
+        let matched = Bundle.preferredLocalizations(from: allCodes, forPreferences: normalized)
         return matched.first.flatMap(AppLanguage.init(localization:)) ?? .en
     }
 }

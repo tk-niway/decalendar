@@ -16,7 +16,7 @@ struct AppRelauncherTests {
             outputFile = directory.appendingPathComponent("open-args.txt")
             fakeOpen = directory.appendingPathComponent("fake-open.sh")
             fakeApp = directory.appendingPathComponent("Fake.app")
-            try "#!/bin/sh\necho \"$@\" > '\(outputFile.path)'\n".write(to: fakeOpen, atomically: true, encoding: .utf8)
+            try "#!/bin/sh\necho \"$@\" > '\(outputFile.path).tmp' && mv '\(outputFile.path).tmp' '\(outputFile.path)'\n".write(to: fakeOpen, atomically: true, encoding: .utf8)
             try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: fakeOpen.path)
             try FileManager.default.createDirectory(
                 at: fakeApp.appendingPathComponent("Contents"), withIntermediateDirectories: true)
@@ -52,14 +52,17 @@ struct AppRelauncherTests {
     func waitsForExitThenOpens() async throws {
         let sandbox = try Sandbox()
         defer { sandbox.cleanUp() }
-        let child = try startChild(seconds: "0.6")
+        // 子は、こちらが終わらせるまで動き続ける(負荷で時間がずれても、「動いている間は開かない」を確かめられる)。
+        let child = try startChild(seconds: "60")
+        defer { if child.isRunning { child.terminate() } }
         try AppRelauncher.spawn(
             pid: child.processIdentifier, appPath: sandbox.fakeApp.path, openCommand: sandbox.fakeOpen.path)
 
-        try await Task.sleep(for: .milliseconds(250))
+        try await Task.sleep(for: .milliseconds(500))
         #expect(child.isRunning)
         #expect(!sandbox.opened)
 
+        child.terminate()
         child.waitUntilExit()
         await wait(seconds: 5) { sandbox.opened }
         let arguments = try String(contentsOf: sandbox.outputFile, encoding: .utf8)
@@ -73,6 +76,7 @@ struct AppRelauncherTests {
         defer { sandbox.cleanUp() }
         try sandbox.writeVersion("1")
         let child = try startChild(seconds: "0.3")
+        defer { if child.isRunning { child.terminate() } }
         try AppRelauncher.spawn(
             pid: child.processIdentifier, appPath: sandbox.fakeApp.path, openCommand: sandbox.fakeOpen.path,
             waitForVersion: "2")
@@ -86,8 +90,8 @@ struct AppRelauncherTests {
         #expect(sandbox.opened)
     }
 
-    @Test("起動できないときは投げる")
-    func spawnFailure() {
+    @Test("スクリプトは、プロセスの終了を待ち、-F で開き、アップデートの版を見る")
+    func scriptContent() {
         // 実行できない /bin/sh を渡すことはできないので、スクリプトの内容を確かめる。
         #expect(AppRelauncher.script.contains("kill -0"))
         #expect(AppRelauncher.script.contains("-F"))

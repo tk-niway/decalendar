@@ -18,13 +18,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "decalendar 需要访问日历,以便在桌面上显示日程,并创建和更改日程。"
+            "value" : "decalendar 需要访问日历，以便在桌面上显示日程，并创建和更改日程。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "decalendar 需要取用行事曆,以便在桌面上顯示行程,並建立和更改行程。"
+            "value" : "decalendar 需要取用行事曆，以便在桌面上顯示行程，並建立和更改行程。"
           }
         }
       }

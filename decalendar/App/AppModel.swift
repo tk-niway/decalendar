@@ -154,14 +154,18 @@ final class AppModel {
     /// 終了は ⌘Q と同じ(`applicationWillTerminate` で AI 連携の受け口を閉じる。下書きと配置の変更は残らない)。
     func restartForLanguageChange(waitForVersion: String? = nil) {
         do {
-            try AppRelauncher.spawn(waitForVersion: waitForVersion)
+            try relaunchHandler(waitForVersion)
         } catch {
             relaunchFailed = true
             return
         }
         relaunchFailed = false
-        NSApp.terminate(nil)
+        terminateHandler()
     }
+
+    /// 開き直すシェルの起動と、アプリの終了。テストでは差し替える。
+    @ObservationIgnored var relaunchHandler: (String?) throws -> Void = { try AppRelauncher.spawn(waitForVersion: $0) }
+    @ObservationIgnored var terminateHandler: () -> Void = { NSApp.terminate(nil) }
 
     /// AI クライアントに登録するヘルパー(`decalendar-mcp`)のパス。シンボリックリンクは解決する。
     var mcpHelperPath: String? {

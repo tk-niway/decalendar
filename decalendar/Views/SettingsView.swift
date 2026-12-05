@@ -207,8 +207,8 @@ private struct GeneralSettingsPane: View {
     }
 
     private func restart() {
-        // 知らない値が残っていたときに消すため、いま選んでいる値をもう一度書く。
-        LanguagePreference().set(LanguagePreference().setting)
+        // 4 つのどれにも当たらない値だけを消す(システム設定が書いた地域付きの値などは、書き直さない)。
+        LanguagePreference().removeUnsupportedValue()
         model.restartForLanguageChange(waitForVersion: updater.pendingInstallVersion)
     }
 

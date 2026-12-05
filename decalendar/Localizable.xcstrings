@@ -102,13 +102,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 没有响应。无法确认日程是否已更改。请先用 list_events 确认,需要时再重试。"
+            "value" : "%@ 没有响应。无法确认日程是否已更改。请先用 list_events 确认，需要时再重试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 沒有回應。無法確認行程是否已更改。請先用 list_events 確認,需要時再重試。"
+            "value" : "%@ 沒有回應。無法確認行程是否已更改。請先用 list_events 確認，需要時再重試。"
           }
         }
       }
@@ -186,13 +186,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "与 %@ 的连接已断开。无法确认日程是否已更改。请先用 list_events 确认,需要时再重试。"
+            "value" : "与 %@ 的连接已断开。无法确认日程是否已更改。请先用 list_events 确认，需要时再重试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "與 %@ 的連線已中斷。無法確認行程是否已更改。請先用 list_events 確認,需要時再重試。"
+            "value" : "與 %@ 的連線已中斷。無法確認行程是否已更改。請先用 list_events 確認，需要時再重試。"
           }
         }
       }
@@ -242,13 +242,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法连接到 %1$@(%2$@)。%3$@ 正在运行,但不接受此连接。"
+            "value" : "无法连接到 %1$@（%2$@）。%3$@ 正在运行，但不接受此连接。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法連線到 %1$@(%2$@)。%3$@ 正在執行,但不接受此連線。"
+            "value" : "無法連線到 %1$@（%2$@）。%3$@ 正在執行，但不接受此連線。"
           }
         }
       }
@@ -298,13 +298,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 的格式不正确。例如:2026-12-03T15:00:00+09:00"
+            "value" : "%@ 的格式不正确。例如：2026-12-03T15:00:00+09:00"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 的格式不正確。例如:2026-12-03T15:00:00+09:00"
+            "value" : "%@ 的格式不正確。例如：2026-12-03T15:00:00+09:00"
           }
         }
       }
@@ -410,13 +410,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 在这台 Mac 的时区中不存在(夏令时切换)。请带上时区指定。"
+            "value" : "%@ 在这台 Mac 的时区中不存在（夏令时切换）。请带上时区指定。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 在這台 Mac 的時區中不存在(夏令時間切換)。請帶上時區指定。"
+            "value" : "%@ 在這台 Mac 的時區中不存在（夏令時間切換）。請帶上時區指定。"
           }
         }
       }
@@ -438,13 +438,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 已被其他应用使用,无法设置。"
+            "value" : "%@ 已被其他应用使用，无法设置。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 已被其他 App 使用,無法設定。"
+            "value" : "%@ 已被其他 App 使用，無法設定。"
           }
         }
       }
@@ -550,13 +550,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请先将 %@ 移到“应用程序”文件夹,再进行注册。当前位置是临时的,即使注册,下次启动后也将无法使用。"
+            "value" : "请先将 %@ 移到“应用程序”文件夹，再进行注册。当前位置是临时的，即使注册，下次启动后也将无法使用。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請先將 %@ 移到「應用程式」檔案夾,再進行註冊。目前的位置是暫時的,即使註冊,下次啟動後也將無法使用。"
+            "value" : "請先將 %@ 移到「應用程式」檔案夾，再進行註冊。目前的位置是暫時的，即使註冊，下次啟動後也將無法使用。"
           }
         }
       }
@@ -662,13 +662,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@%2$@(%3$@)"
+            "value" : "%1$@%2$@（%3$@）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@%2$@(%3$@)"
+            "value" : "%1$@%2$@（%3$@）"
           }
         }
       }
@@ -690,13 +690,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@(%2$@)"
+            "value" : "%1$@（%2$@）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@(%2$@)"
+            "value" : "%1$@（%2$@）"
           }
         }
       }
@@ -886,13 +886,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "(无标题)"
+            "value" : "（无标题）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "(無標題)"
+            "value" : "（無標題）"
           }
         }
       }
@@ -914,13 +914,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "(不可用的日历)"
+            "value" : "（不可用的日历）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "(無法使用的行事曆)"
+            "value" : "（無法使用的行事曆）"
           }
         }
       }
@@ -942,13 +942,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "(无名称)"
+            "value" : "（无名称）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "(無名稱)"
+            "value" : "（無名稱）"
           }
         }
       }
@@ -970,13 +970,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "为 0% 时,仅在墙纸上显示文字。"
+            "value" : "为 0% 时，仅在墙纸上显示文字。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "為 0% 時,僅在背景圖片上顯示文字。"
+            "value" : "為 0% 時，僅在背景圖片上顯示文字。"
           }
         }
       }
@@ -1054,13 +1054,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法接受来自 AI 客户端的连接(%1$@)。请重新启动 %2$@。"
+            "value" : "无法接受来自 AI 客户端的连接（%1$@）。请重新启动 %2$@。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法接受來自 AI 用戶端的連線(%1$@)。請重新啟動 %2$@。"
+            "value" : "無法接受來自 AI 用戶端的連線（%1$@）。請重新啟動 %2$@。"
           }
         }
       }
@@ -1532,13 +1532,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请按包含 ⌘ ⌥ ⌃ 之一的组合键(按 Esc 取消)"
+            "value" : "请按包含 ⌘ ⌥ ⌃ 之一的组合键（按 Esc 取消）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請按包含 ⌘ ⌥ ⌃ 其中之一的組合鍵(按 Esc 取消)"
+            "value" : "請按包含 ⌘ ⌥ ⌃ 其中之一的組合鍵（按 Esc 取消）"
           }
         }
       }
@@ -1560,13 +1560,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请包含 ⌘ ⌥ ⌃ 之一(按 Esc 取消)"
+            "value" : "请包含 ⌘ ⌥ ⌃ 之一（按 Esc 取消）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請包含 ⌘ ⌥ ⌃ 其中之一(按 Esc 取消)"
+            "value" : "請包含 ⌘ ⌥ ⌃ 其中之一（按 Esc 取消）"
           }
         }
       }
@@ -1617,13 +1617,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要删除“%@”吗?"
+            "value" : "要删除“%@”吗？"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要刪除「%@」嗎?"
+            "value" : "要刪除「%@」嗎？"
           }
         }
       }
@@ -2121,13 +2121,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "即使关闭,置顶显示时仍会显示。"
+            "value" : "即使关闭，置顶显示时仍会显示。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "即使關閉,置頂顯示時仍會顯示。"
+            "value" : "即使關閉，置頂顯示時仍會顯示。"
           }
         }
       }
@@ -2261,13 +2261,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "由于未允许访问日历,AI 无法读取或写入日程。"
+            "value" : "由于未允许访问日历，AI 无法读取或写入日程。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "由於未允許取用行事曆,AI 無法讀取或寫入行程。"
+            "value" : "由於未允許取用行事曆，AI 無法讀取或寫入行程。"
           }
         }
       }
@@ -2289,13 +2289,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "由于未允许访问日历,无法显示日程。请在“系统设置”>“隐私与安全性”>“日历”中允许 decalendar。"
+            "value" : "由于未允许访问日历，无法显示日程。请在“系统设置”>“隐私与安全性”>“日历”中允许 decalendar。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "由於未允許取用行事曆,無法顯示行程。請在「系統設定」>「隱私權與安全性」>「行事曆」中允許 decalendar。"
+            "value" : "由於未允許取用行事曆，無法顯示行程。請在「系統設定」>「隱私權與安全性」>「行事曆」中允許 decalendar。"
           }
         }
       }
@@ -3689,13 +3689,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "加入会议(%@)"
+            "value" : "加入会议（%@）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "加入會議(%@)"
+            "value" : "加入會議（%@）"
           }
         }
       }
@@ -3773,13 +3773,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法保存(%@)。"
+            "value" : "无法保存（%@）。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法儲存(%@)。"
+            "value" : "無法儲存（%@）。"
           }
         }
       }
@@ -3829,13 +3829,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在编辑的日程不会被保存,应用将重新启动。"
+            "value" : "正在编辑的日程不会被保存，应用将重新启动。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在編輯的行程不會被儲存,App 將重新啟動。"
+            "value" : "正在編輯的行程不會被儲存，App 將重新啟動。"
           }
         }
       }
@@ -3969,13 +3969,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法删除(%@)。"
+            "value" : "无法删除（%@）。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法刪除(%@)。"
+            "value" : "無法刪除（%@）。"
           }
         }
       }
@@ -4233,13 +4233,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要放弃更改吗?"
+            "value" : "要放弃更改吗？"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要放棄更改嗎?"
+            "value" : "要放棄更改嗎？"
           }
         }
       }
@@ -4429,13 +4429,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新日程(⌘N)"
+            "value" : "新日程（⌘N）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新行程(⌘N)"
+            "value" : "新行程（⌘N）"
           }
         }
       }
@@ -4485,13 +4485,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "带时间的日程,start 和 end 请指定为日期时间。"
+            "value" : "带时间的日程，start 和 end 请指定为日期时间。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有時間的行程,start 和 end 請指定為日期時間。"
+            "value" : "有時間的行程，start 和 end 請指定為日期時間。"
           }
         }
       }
@@ -4569,13 +4569,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "月视图(⌘1)"
+            "value" : "月视图（⌘1）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "月視圖(⌘1)"
+            "value" : "月視圖（⌘1）"
           }
         }
       }
@@ -4933,13 +4933,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未知的操作:%@"
+            "value" : "未知的操作：%@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未知的操作:%@"
+            "value" : "未知的操作：%@"
           }
         }
       }
@@ -5157,13 +5157,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "全天日程的 start 和 end 请指定为日期(例如 2026-12-03)。"
+            "value" : "全天日程的 start 和 end 请指定为日期（例如 2026-12-03）。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "全天行程的 start 和 end 請指定為日期(例如 2026-12-03)。"
+            "value" : "全天行程的 start 和 end 請指定為日期（例如 2026-12-03）。"
           }
         }
       }
@@ -5213,13 +5213,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "关闭全天时,start 和 end 请指定为日期时间。"
+            "value" : "关闭全天时，start 和 end 请指定为日期时间。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關閉全天時,start 和 end 請指定為日期時間。"
+            "value" : "關閉全天時，start 和 end 請指定為日期時間。"
           }
         }
       }
@@ -5241,13 +5241,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "还有更多日程。把 next_cursor 的值作为 cursor 再次调用 list_events 即可获取(start、end、calendar_ids 和 keyword 保持不变)。"
+            "value" : "还有更多日程。把 next_cursor 的值作为 cursor 再次调用 list_events 即可获取（start、end、calendar_ids 和 keyword 保持不变）。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "還有更多行程。把 next_cursor 的值作為 cursor 再次呼叫 list_events 即可取得(start、end、calendar_ids 和 keyword 保持不變)。"
+            "value" : "還有更多行程。把 next_cursor 的值作為 cursor 再次呼叫 list_events 即可取得（start、end、calendar_ids 和 keyword 保持不變）。"
           }
         }
       }
@@ -5353,13 +5353,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这是重复日程。请将 scope 指定为 this_event(仅此日程)或 future_events(此日程及之后所有)。"
+            "value" : "这是重复日程。请将 scope 指定为 this_event（仅此日程）或 future_events（此日程及之后所有）。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這是重複行程。請將 scope 指定為 this_event(僅此行程)或 future_events(此行程及之後所有)。"
+            "value" : "這是重複行程。請將 scope 指定為 this_event（僅此行程）或 future_events（此行程及之後所有）。"
           }
         }
       }
@@ -5381,13 +5381,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这是重复日程。要更改哪些日程?"
+            "value" : "这是重复日程。要更改哪些日程？"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這是重複行程。要更改哪些行程?"
+            "value" : "這是重複行程。要更改哪些行程？"
           }
         }
       }
@@ -5465,13 +5465,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "我的回复: %@"
+            "value" : "我的回复：%@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "我的回覆: %@"
+            "value" : "我的回覆：%@"
           }
         }
       }
@@ -5645,13 +5645,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示天数:%lld 天"
+            "value" : "显示天数：%lld 天"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "顯示天數:%lld 天"
+            "value" : "顯示天數：%lld 天"
           }
         }
       }
@@ -5785,13 +5785,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "为了查找日程,始终允许读取。"
+            "value" : "为了查找日程，始终允许读取。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "為了尋找行程,一律允許讀取。"
+            "value" : "為了尋找行程，一律允許讀取。"
           }
         }
       }
@@ -5841,13 +5841,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "周视图(⌘2)"
+            "value" : "周视图（⌘2）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "週視圖(⌘2)"
+            "value" : "週視圖（⌘2）"
           }
         }
       }
@@ -5869,13 +5869,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "所选日历不可用,AI 创建日程时将使用 macOS 默认日历。"
+            "value" : "所选日历不可用，AI 创建日程时将使用 macOS 默认日历。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "所選行事曆無法使用,AI 建立行程時將使用 macOS 預設行事曆。"
+            "value" : "所選行事曆無法使用，AI 建立行程時將使用 macOS 預設行事曆。"
           }
         }
       }

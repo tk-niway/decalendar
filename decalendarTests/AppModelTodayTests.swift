@@ -34,6 +34,27 @@ struct AppModelTodayTests {
         return Fixture(model: model, defaults: defaults, suiteName: suiteName)
     }
 
+    @Test("言語の変更の再起動: 開き直せなければ終了せず、relaunchFailed が立つ。開き直せれば終了する")
+    func restartForLanguageChangePaths() {
+        struct Failure: Error {}
+        let f = makeFixture()
+        defer { f.cleanUp() }
+        var terminated = 0
+        var versions: [String?] = []
+        f.model.terminateHandler = { terminated += 1 }
+
+        f.model.relaunchHandler = { _ in throw Failure() }
+        f.model.restartForLanguageChange(waitForVersion: "9")
+        #expect(f.model.relaunchFailed)
+        #expect(terminated == 0)
+
+        f.model.relaunchHandler = { versions.append($0) }
+        f.model.restartForLanguageChange(waitForVersion: "9")
+        #expect(!f.model.relaunchFailed)
+        #expect(terminated == 1)
+        #expect(versions == ["9"])
+    }
+
     @Test("同じ日の別の時刻の更新では、today の追跡は呼ばれず、now の追跡は呼ばれる")
     func sameDayTickChangesNowOnly() {
         let f = makeFixture()

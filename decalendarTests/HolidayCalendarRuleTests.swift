@@ -4,7 +4,7 @@ import Testing
 
 struct HolidayCalendarRuleTests {
     /// 調べた各国の祝日カレンダーの名前(書き込めない購読のカレンダー)。
-    static let researchedNames = [
+    nonisolated static let researchedNames = [
         // iCloud
         "日本の祝日", "Japan Holidays", "US Holidays", "UK Holidays", "中国大陆节假日",
         "台灣節日", "Taiwan Holidays", "香港節日", "Hong Kong Holidays",

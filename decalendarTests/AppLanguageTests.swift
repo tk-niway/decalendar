@@ -24,6 +24,12 @@ struct AppLanguageTests {
         (["zh-Hans-HK"], .zhHans),
         (["yue-Hant-HK"], .zhHant),
         (["yue-Hans-CN"], .zhHans),
+        (["en_US"], .en),
+        (["zh_TW"], .zhHant),
+        (["zh_HK"], .zhHant),
+        (["zh_CN"], .zhHans),
+        (["zh_Hant_TW"], .zhHant),
+        (["ja_JP"], .ja),
     ] as [([String], AppLanguage)])
     func resolve(preferred: [String], expected: AppLanguage) {
         #expect(AppLanguage.resolve(preferredLanguages: preferred) == expected)

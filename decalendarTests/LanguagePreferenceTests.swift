@@ -34,6 +34,12 @@ struct LanguagePreferenceTests {
         (["zh-CN"], .language(.zhHans)),
         (["fr", "ja"], .language(.ja)),
         (["yue-Hant-HK"], .language(.zhHant)),
+        (["en_US"], .language(.en)),
+        (["zh_TW"], .language(.zhHant)),
+        (["zh_CN"], .language(.zhHans)),
+        (["zh_Hant_HK"], .language(.zhHant)),
+        (["ja_JP"], .language(.ja)),
+        (["fr_FR", "zh_TW"], .language(.zhHant)),
         (["fr"], .system),
         (["fr", "de"], .system),
         ([], .system),
@@ -101,6 +107,13 @@ struct LanguagePreferenceTests {
             defaults.set(["en"], forKey: key)
             preference.removeUnsupportedValue()
             #expect(stored() as? [String] == ["en"])
+
+            // システム設定が書く地域付きの値、`_` 区切りの値は、書き直さず消さない。
+            for value in [["zh-Hant-HK"], ["en-GB"], ["en_US"], ["zh_TW"]] {
+                defaults.set(value, forKey: key)
+                preference.removeUnsupportedValue()
+                #expect(stored() as? [String] == value)
+            }
 
             // 配列でない値は、UserDefaults が `AppleLanguages` に書くことを受け付けないので、ここでは作れない。
             defaults.set([""], forKey: key)

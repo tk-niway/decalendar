@@ -4,8 +4,9 @@ import Testing
 
 /// `decalendar-mcp` が文の言語を選ぶ仕組み。設定の読み方は差し替え、本物のドメインは読まない。
 struct HelperLanguageTests {
-    private func reader(_ value: Any?) -> HelperLanguage.Reader {
-        { key in key == LanguageDefaults.displayLanguageKey ? value : nil }
+    private nonisolated func reader(_ value: Any?) -> HelperLanguage.Reader {
+        nonisolated(unsafe) let boxed = value
+        return { key in key == LanguageDefaults.displayLanguageKey ? boxed : nil }
     }
 
     @Test("設定の値が 4 つのどれかなら、その言語", arguments: AppLanguage.allCases)
@@ -13,9 +14,27 @@ struct HelperLanguageTests {
         #expect(HelperLanguage.preferenceValue(read: reader(language.code)) == language)
     }
 
-    @Test("値がない、知らない値、文字列でない値は nil", arguments: [nil, "fr", "", "zh", 3] as [Any?])
-    func unknownValue(value: Any?) {
+    @Test("値がない、知らない値は nil", arguments: [nil, "fr", "", "zh"] as [String?])
+    func unknownValue(value: String?) {
         #expect(HelperLanguage.preferenceValue(read: reader(value)) == nil)
+    }
+
+    @Test("文字列でない値は nil")
+    func nonStringValue() {
+        #expect(HelperLanguage.preferenceValue(read: reader(3)) == nil)
+    }
+
+    @Test("本番の読み方(CFPreferences)は、アプリのドメインに書いた値を読む")
+    func productionReaderReadsDomain() {
+        let domain = "jp.co.woube.decalendar.test.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: domain)!
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let read = HelperLanguage.preferenceReader(domain: domain)
+        #expect(HelperLanguage.preferenceValue(read: read) == nil)
+        defaults.set("zh-Hant", forKey: LanguageDefaults.displayLanguageKey)
+        #expect(HelperLanguage.preferenceValue(read: read) == .zhHant)
+        defaults.set("en", forKey: LanguageDefaults.displayLanguageKey)
+        #expect(HelperLanguage.preferenceValue(read: read) == .en)
     }
 
     @Test("Bundle は、選んだ言語の .lproj")
@@ -37,7 +56,7 @@ struct HelperLanguageTests {
 
     @Test("読み方は呼ぶたびに値を読む(言語が変わると追いつく)")
     func readsEveryTime() {
-        final class Box: @unchecked Sendable { var value: String = "ja" }
+        nonisolated final class Box: @unchecked Sendable { nonisolated(unsafe) var value: String = "ja" }
         let box = Box()
         let read: HelperLanguage.Reader = { _ in box.value }
         #expect(HelperLanguage.messageBundle(read: read).bundleURL.lastPathComponent == "ja.lproj")
@@ -55,8 +74,18 @@ struct HelperLanguageTests {
         #expect(MCPMessages.noResponse(isWrite: false, bundle: bundle("en")) == "Decalendar didn't respond. Try again.")
         #expect(MCPMessages.disconnected(isWrite: true, bundle: bundle("en")).contains("list_events"))
         #expect(MCPMessages.unknownTool("x", bundle: bundle("en")) == "Unknown operation: x")
-        #expect(MCPMessages.connectFailed("d", bundle: bundle("zh-Hans")) == "无法连接到 Decalendar(d)。Decalendar 正在运行,但不接受此连接。")
+        #expect(MCPMessages.connectFailed("d", bundle: bundle("zh-Hans")) == "无法连接到 Decalendar（d）。Decalendar 正在运行，但不接受此连接。")
         #expect(MCPMessages.malformedRequest(bundle: bundle("en")) == "Couldn't read the request.")
+    }
+
+    @Test("edit_restriction の値は、どの言語の Bundle でも日本語のまま")
+    func editRestrictionValueIsFixed() {
+        let english = HelperLanguage.messageBundle(read: reader("en"))
+        // 画面の文は英語に訳されるが、AI に返す値は訳されない。
+        #expect(String(localized: "招待された予定は変更できません", bundle: english) == "Invitations can't be changed.")
+        #expect(EditRestriction.invitation.mcpValue == "招待された予定は変更できません")
+        #expect(EditRestriction.readOnlyCalendar.mcpValue == "このカレンダーの予定は変更できません")
+        #expect(EditRestriction.none.mcpValue == nil)
     }
 }
 
@@ -65,7 +94,10 @@ struct MCPEnglishDescriptionTests {
     @Test("操作の説明、引数の説明、拡張機能の説明に、日本語が入らない")
     func noJapanese() throws {
         func hasJapanese(_ text: String) -> Bool {
-            text.unicodeScalars.contains { (0x3040...0x30FF).contains($0.value) || (0x4E00...0x9FFF).contains($0.value) }
+            text.unicodeScalars.contains {
+                (0x3000...0x303F).contains($0.value) || (0x3040...0x30FF).contains($0.value)
+                    || (0x4E00...0x9FFF).contains($0.value) || (0xFF00...0xFFEF).contains($0.value)
+            }
         }
         #expect(!hasJapanese(MCPToolCatalog.instructions))
         for tool in MCPToolCatalog.tools {
