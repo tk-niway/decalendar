@@ -132,12 +132,12 @@ final class CalendarStore: CalendarWriting, MCPCalendarSource {
                 CalendarInfo(
                     id: $0.calendarIdentifier,
                     title: $0.title,
-                    sourceTitle: $0.source?.title ?? "その他",
+                    sourceTitle: $0.source?.title ?? String(localized: "その他"),
                     color: Color(cgColor: $0.cgColor),
                     isWritable: $0.allowsContentModifications
                 )
             }
-            .sorted { ($0.sourceTitle, $0.title) < ($1.sourceTitle, $1.title) }
+            .sorted { AppLanguage.calendarListPrecedes(($0.sourceTitle, $0.title), ($1.sourceTitle, $1.title)) }
     }
 
     private func reloadLastRange() {
@@ -158,12 +158,19 @@ final class CalendarStore: CalendarWriting, MCPCalendarSource {
     }
 
     private func makeHolidays(_ events: [EKEvent]) -> [Date: String] {
+        Self.makeHolidays(events.map { (title: $0.title, start: $0.startDate, end: $0.endDate) })
+    }
+
+    /// 祝日カレンダーの予定から、日付ごとの祝日名を作る。EventKit に依存しない(テストのため)。
+    /// 出勤日の予定(`春节（班）` など)は、祝日ではないので飛ばす。
+    static func makeHolidays(_ items: [(title: String?, start: Date, end: Date)]) -> [Date: String] {
         var result: [Date: String] = [:]
-        for event in events {
-            guard let title = event.title, !title.isEmpty else { continue }
+        for item in items {
+            guard let title = item.title, !title.isEmpty, !HolidayCalendarRule.isWorkday(title: title) else { continue }
             // 連休などで複数日にまたがる場合も、各日を祝日として扱う。
-            var day = DateUtil.startOfDay(event.startDate)
-            while day < event.endDate {
+            var day = DateUtil.startOfDay(item.start)
+            while day < item.end {
+                // l10n:keep(祝日名をつなぐ記号。言語で変えない)
                 result[day] = result[day].map { "\($0)・\(title)" } ?? title
                 day = DateUtil.addDays(day, 1)
             }
@@ -171,12 +178,9 @@ final class CalendarStore: CalendarWriting, MCPCalendarSource {
         return result
     }
 
-    /// macOS の「日本の祝日」カレンダー(英語環境では "Japanese Holidays" など)を判定する。
+    /// 祝日カレンダーか。日本の祝日カレンダーに加えて、各国の祝日カレンダー(書き込めないもの)も対象にする。
     static func isHolidayCalendar(_ calendar: EKCalendar) -> Bool {
-        let title = calendar.title
-        if title.contains("祝日") { return true }
-        return title.localizedCaseInsensitiveContains("holiday")
-            && title.localizedCaseInsensitiveContains("japan")
+        HolidayCalendarRule.isHolidayCalendar(title: calendar.title, isWritable: calendar.allowsContentModifications)
     }
 
     // MARK: - 書き込み
@@ -300,9 +304,9 @@ enum CalendarWriteError: Error {
 extension CalendarWriteError: LocalizedError {
     var errorDescription: String? {
         switch self {
-        case .notAuthorized: "カレンダーへのアクセスが許可されていません"
-        case .notFound: "予定が見つかりません"
-        case .noCalendar: "カレンダーが見つかりません"
+        case .notAuthorized: String(localized: "カレンダーへのアクセスが許可されていません")
+        case .notFound: String(localized: "予定が見つかりません")
+        case .noCalendar: String(localized: "カレンダーが見つかりません")
         }
     }
 }
@@ -327,7 +331,7 @@ extension CalendarStore {
                 MCPCalendar(
                     id: $0.calendarIdentifier,
                     title: $0.title,
-                    account: $0.source?.title ?? "その他",
+                    account: $0.source?.title ?? "その他",  // l10n:keep
                     writable: $0.allowsContentModifications,
                     holiday: Self.isHolidayCalendar($0)
                 )
@@ -344,8 +348,11 @@ extension CalendarStore {
         } else {
             calendars = eventStore.calendars(for: .event)
         }
-        return fetchEvents(in: DateInterval(start: start, end: max(end, start)), calendars: calendars).map { CalendarEvent($0) }
+        return fetchEvents(in: DateInterval(start: start, end: max(end, start)), calendars: calendars).map { CalendarEvent($0, collationLocale: Self.aiCollationLocale) }
     }
+
+    /// AI に返す参加者の並びは、画面の言語によらず今までと同じ(日本語の辞書順)。
+    private static let aiCollationLocale = Locale(identifier: "ja_JP")
 
     /// ID で予定を探す。繰り返しの予定を `e.` で引いたとき、繰り返しでなくなった予定を `r.` で引いたときは nil。
     func mcpEvent(id: MCPEventID) -> CalendarEvent? {
@@ -354,7 +361,7 @@ extension CalendarStore {
         let isRecurring = item.hasRecurrenceRules || item.isDetached
         switch id {
         case .single:
-            return isRecurring ? nil : CalendarEvent(item)
+            return isRecurring ? nil : CalendarEvent(item, collationLocale: Self.aiCollationLocale)
         case .occurrence(let itemID, let occurrenceDate):
             guard isRecurring else { return nil }
             let range = EventSearchRange.forOccurrence(
@@ -363,18 +370,18 @@ extension CalendarStore {
             // 同じ予定の回だけを CalendarEvent にする(前後 1 年の全予定を変換しない)。
             let candidates = fetchEvents(in: range, calendars: [item.calendar])
                 .filter { $0.calendarItemIdentifier == itemID }
-                .map { CalendarEvent($0) }
+                .map { CalendarEvent($0, collationLocale: Self.aiCollationLocale) }
             return MCPOccurrenceMatch.pick(candidates: candidates, itemID: itemID, occurrenceDate: occurrenceDate)
         }
     }
 
     /// 作成して、保存した予定を返す(読み込み直しの前の `EKEvent` から作る)。
     func createEventForMCP(_ values: EventValues, calendarID: String) throws -> CalendarEvent {
-        CalendarEvent(try saveNewEvent(values, calendarID: calendarID))
+        CalendarEvent(try saveNewEvent(values, calendarID: calendarID), collationLocale: Self.aiCollationLocale)
     }
 
     /// 変更して、保存した予定を返す。「これ以降すべて」で EventKit が繰り返しを分けても、保存した値から新しい ID を作れる。
     func updateEventForMCP(_ ref: EventRef, with values: EventValues, span: EventSpan) throws -> CalendarEvent {
-        CalendarEvent(try saveUpdatedEvent(ref, with: values, span: span))
+        CalendarEvent(try saveUpdatedEvent(ref, with: values, span: span), collationLocale: Self.aiCollationLocale)
     }
 }

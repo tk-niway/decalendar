@@ -6,7 +6,7 @@ struct MenuBarLabel: View {
 
     var body: some View {
         Image(systemName: "calendar")
-            .accessibilityLabel("decalendar")
+            .accessibilityLabel(Text(verbatim: "decalendar"))
         if let text = model.menuBarEvent?.text {
             Text(text)
         }
@@ -58,7 +58,7 @@ struct MenuBarContent: View {
 
         Divider()
 
-        Button("終了") {
+        Button(String(localized: "menu.quit", defaultValue: "終了", comment: "メニューバーのメニュー。アプリを終了する")) {
             NSApp.terminate(nil)
         }
         .keyboardShortcut("q")
@@ -66,8 +66,8 @@ struct MenuBarContent: View {
 
     /// 最前面表示の項目名。ホットキーがあれば併記する(例: 最前面に表示(⌥⇧Space))。
     private var peekTitle: String {
-        let title = model.isPeeking ? "壁紙に戻す" : "最前面に表示"
+        let title = model.isPeeking ? String(localized: "壁紙に戻す") : String(localized: "最前面に表示")
         guard let hotKey = model.settings.hotKey else { return title }
-        return "\(title)(\(hotKey.displayString))"
+        return String(localized: "\(title)(\(hotKey.displayString))")
     }
 }

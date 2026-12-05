@@ -25,11 +25,20 @@ enum EditRestriction: Hashable {
     }
 
     /// 詳細に出す理由。変更できるときは nil。
+    /// AI に返す値。言語で変えない(これまでと同じ日本語の固定の文)。
+    var mcpValue: String? {
+        switch self {
+        case .none: nil
+        case .readOnlyCalendar: "このカレンダーの予定は変更できません"  // l10n:keep(AI に返す値。言語で変えない)
+        case .invitation: "招待された予定は変更できません"  // l10n:keep(AI に返す値。言語で変えない)
+        }
+    }
+
     var message: String? {
         switch self {
         case .none: nil
-        case .readOnlyCalendar: "このカレンダーの予定は変更できません"
-        case .invitation: "招待された予定は変更できません"
+        case .readOnlyCalendar: String(localized: "このカレンダーの予定は変更できません")
+        case .invitation: String(localized: "招待された予定は変更できません")
         }
     }
 }

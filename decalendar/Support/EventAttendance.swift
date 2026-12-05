@@ -51,11 +51,11 @@ enum AttendanceResponse: Hashable, CaseIterable {
     /// 画面に出す文言。
     var label: String {
         switch self {
-        case .accepted: "参加"
-        case .declined: "不参加"
-        case .tentative: "未定"
-        case .noReply: "未回答"
-        case .delegated: "代理を依頼"
+        case .accepted: String(localized: "参加")
+        case .declined: String(localized: "不参加")
+        case .tentative: String(localized: "未定")
+        case .noReply: String(localized: "未回答")
+        case .delegated: String(localized: "代理を依頼")
         }
     }
 }
@@ -78,7 +78,7 @@ struct EventAttendance: Hashable {
     static let none = EventAttendance(attendees: [], myResponse: nil)
 
     /// 名前が取れない参加者の表示。
-    static let nameless = "(名前なし)"
+    static let nameless = String(localized: "(名前なし)")
 
     /// 整えた後の参加者(会議室・設備を除き、主催者の重複をまとめ、並べ替えたもの)。
     let attendees: [Attendee]
@@ -109,7 +109,8 @@ struct EventAttendance: Hashable {
     static func make(
         attendees: [ParticipantSnapshot],
         organizer: ParticipantSnapshot?,
-        organizerIsCurrentUser: Bool?
+        organizerIsCurrentUser: Bool?,
+        collationLocale: Locale = AppLanguage.current.collationLocale
     ) -> EventAttendance {
         let isInvitation = EditRestriction.isInvitation(
             hasAttendees: !attendees.isEmpty,
@@ -150,7 +151,6 @@ struct EventAttendance: Hashable {
             rows.append(Row(snapshot: extraOrganizer, response: response, isOrganizer: true, order: 0))
         }
 
-        let ja = Locale(identifier: "ja_JP")
         func rank(_ row: Row) -> Int { row.isOrganizer ? 0 : row.snapshot.isCurrentUser ? 1 : 2 }
         let sorted = rows.sorted { a, b in
             let ra = rank(a), rb = rank(b)
@@ -159,7 +159,7 @@ struct EventAttendance: Hashable {
                 let na = displayName(of: a.snapshot), nb = displayName(of: b.snapshot)
                 let aNameless = na == nameless, bNameless = nb == nameless
                 if aNameless != bNameless { return bNameless }
-                let order = na.compare(nb, options: [], range: nil, locale: ja)
+                let order = na.compare(nb, options: [], range: nil, locale: collationLocale)
                 if order != .orderedSame { return order == .orderedAscending }
             }
             return a.order < b.order

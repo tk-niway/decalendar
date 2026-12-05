@@ -18,8 +18,11 @@ private nonisolated final class HelperSession: @unchecked Sendable {
         Bundle.main.executableURL!.deletingLastPathComponent().appendingPathComponent("decalendar-mcp")
     }
 
-    init(environment: [String: String]) throws {
+    /// `arguments` の既定は `-displayLanguage ja`。ヘルパーは別のプロセスで、スキームの `-AppleLanguages (ja)` が渡らないので、
+    /// 文の言語が開発者や CI の設定(本物のドメインの `displayLanguage`、macOS の言語)に左右されないように、引数のドメインで決める。
+    init(environment: [String: String], arguments: [String] = ["-displayLanguage", "ja"]) throws {
         process.executableURL = Self.helperURL
+        process.arguments = arguments
         var env = ProcessInfo.processInfo.environment
         for (key, value) in environment { env[key] = value }
         process.environment = env
@@ -297,6 +300,59 @@ struct MCPHelperStdioTests {
         let response = try await session.response(id: 2)
         #expect(response["result"]?["isError"] == true)
         #expect(text(of: response) == "Decalendar を起動できませんでした")
+        session.closeInput()
+    }
+
+    @Test("-displayLanguage en の引数で、「起動できませんでした」が英語になる(本番と同じ CFPreferences の読み方)")
+    func englishByArgument() async throws {
+        let (path, cleanup) = makeSocketPath()
+        defer { cleanup() }
+        let session = try HelperSession(
+            environment: ["DECALENDAR_MCP_SOCKET": path, "DECALENDAR_MCP_NO_LAUNCH": "1", "DECALENDAR_MCP_LAUNCH_TIMEOUT": "1"],
+            arguments: ["-displayLanguage", "en"]
+        )
+        _ = try await session.initialize()
+        session.callTool(id: 2, name: "list_calendars")
+        #expect(text(of: try await session.response(id: 2)) == "Couldn't launch Decalendar.")
+        session.closeInput()
+    }
+
+    @Test("動いたまま displayLanguage が変わると、次の呼び出しから新しい言語になる")
+    func languageChangesWhileRunning() async throws {
+        let (path, cleanup) = makeSocketPath()
+        defer { cleanup() }
+        let domain = "jp.co.woube.decalendar.test.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        defaults.set("zh-Hant", forKey: LanguageDefaults.displayLanguageKey)
+
+        let session = try HelperSession(environment: [
+            "DECALENDAR_MCP_SOCKET": path, "DECALENDAR_MCP_NO_LAUNCH": "1", "DECALENDAR_MCP_LAUNCH_TIMEOUT": "1",
+            "DECALENDAR_MCP_DEFAULTS_DOMAIN": domain,
+        ], arguments: [])
+        _ = try await session.initialize()
+        session.callTool(id: 2, name: "list_calendars")
+        #expect(text(of: try await session.response(id: 2)) == "無法啟動 Decalendar。")
+
+        defaults.set("en", forKey: LanguageDefaults.displayLanguageKey)
+        session.callTool(id: 3, name: "list_calendars")
+        #expect(text(of: try await session.response(id: 3)) == "Couldn't launch Decalendar.")
+        session.closeInput()
+    }
+
+    @Test("displayLanguage がないときは、アプリ本体(Bundle.main)の言語")
+    func noDisplayLanguage() async throws {
+        let (path, cleanup) = makeSocketPath()
+        defer { cleanup() }
+        let domain = "jp.co.woube.decalendar.test.\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: domain)?.removePersistentDomain(forName: domain) }
+        let session = try HelperSession(environment: [
+            "DECALENDAR_MCP_SOCKET": path, "DECALENDAR_MCP_NO_LAUNCH": "1", "DECALENDAR_MCP_LAUNCH_TIMEOUT": "1",
+            "DECALENDAR_MCP_DEFAULTS_DOMAIN": domain,
+        ], arguments: ["-AppleLanguages", "(zh-Hans)"])
+        _ = try await session.initialize()
+        session.callTool(id: 2, name: "list_calendars")
+        #expect(text(of: try await session.response(id: 2)) == "无法启动 Decalendar。")
         session.closeInput()
     }
 

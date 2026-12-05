@@ -2,8 +2,8 @@ import Foundation
 
 /// 予定の入力フォームの計算。画面や EventKit に依存しない純粋な関数だけを置く。
 enum EventFormLogic {
-    static let endBeforeStartMessage = "終了は開始より後にしてください"
-    static let noCalendarMessage = "予定を追加できるカレンダーがありません"
+    static let endBeforeStartMessage = String(localized: "終了は開始より後にしてください")
+    static let noCalendarMessage = String(localized: "予定を追加できるカレンダーがありません")
 
     // MARK: - 初期値
 

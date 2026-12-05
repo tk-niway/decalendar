@@ -23,10 +23,12 @@ enum DayStyle {
 /// 曜日の見出し(日〜土)。
 struct WeekdayHeader: View {
     var style: AppFont = .caption
+    /// 曜日の記号。ミニカレンダーは `.narrow`(英語だけ 1 文字)。
+    var symbols: WeekdayStyle = .short
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(Array(DateUtil.weekdaySymbols.enumerated()), id: \.offset) { index, symbol in
+            ForEach(Array(DateUtil.weekdaySymbols(symbols).enumerated()), id: \.offset) { index, symbol in
                 Text(symbol)
                     .appFont(style, weight: .semibold)
                     .foregroundStyle(DayStyle.weekdayColor(index: index))
@@ -49,7 +51,7 @@ struct DayNumber: View {
     @Environment(\.fontScale) private var scale
 
     var body: some View {
-        Text("\(DateUtil.day(date))")
+        Text(verbatim: "\(DateUtil.day(date))")
             .appFont(style, weight: isToday ? .bold : .regular)
             .monospacedDigit()
             .foregroundStyle(isToday ? Color.white : DayStyle.color(for: date, isHoliday: isHoliday))

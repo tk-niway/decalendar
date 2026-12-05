@@ -25,9 +25,9 @@ struct ViewModeToggle: View {
 
     var body: some View {
         SegmentCapsule {
-            segment("M", mode: .month, help: showsShortcuts ? "月表示(⌘1)" : "月表示", label: "月表示")
+            segment("M", mode: .month, help: showsShortcuts ? String(localized: "月表示(⌘1)") : String(localized: "月表示"), label: String(localized: "月表示"))
             SegmentSeparator(height: 26 * scale)
-            segment("W", mode: .week, help: showsShortcuts ? "週表示(⌘2)" : "週表示", label: "週表示")
+            segment("W", mode: .week, help: showsShortcuts ? String(localized: "週表示(⌘2)") : String(localized: "週表示"), label: String(localized: "週表示"))
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("表示の切り替え")

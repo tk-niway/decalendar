@@ -31,6 +31,7 @@ struct RootView: View {
         .animation(.easeOut(duration: 0.18), value: model.isPeeking)
         .environment(\.fontScale, model.settings.fontScale)
         .environment(\.panelOpacity, model.settings.backgroundOpacity)
+        .environment(\.locale, AppLanguage.current.screenLocale)
         // キーボードのフォーカス枠を出さない。
         .focusEffectDisabled()
         // 中身がウインドウより大きくなっても、ウインドウの大きさを超えて配置しない。
@@ -158,7 +159,7 @@ private struct PeekTitleBar: View {
                 }
                 .buttonStyle(.plain)
                 .onHover { isHoveringClose = $0 }
-                .help(model.isPeekLayoutChanged ? "元の配置で壁紙に戻す" : "壁紙に戻す")
+                .help(model.isPeekLayoutChanged ? String(localized: "元の配置で壁紙に戻す") : String(localized: "壁紙に戻す"))
 
                 if model.isPeekLayoutChanged {
                     KeepLayoutButton(model: model)
@@ -166,7 +167,7 @@ private struct PeekTitleBar: View {
                 }
             }
 
-            Text("decalendar")
+            Text(verbatim: "decalendar")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .allowsHitTesting(false)
@@ -175,6 +176,7 @@ private struct PeekTitleBar: View {
 
             Text(hint)
                 .font(.system(size: 11))
+                .lineLimit(1)
                 .foregroundStyle(.secondary)
                 .allowsHitTesting(false)
 

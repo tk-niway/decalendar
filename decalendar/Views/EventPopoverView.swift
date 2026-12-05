@@ -28,7 +28,7 @@ struct EventPopoverView: View {
         // キーでないポップオーバーでも、詳細のボタンが 1 回のクリックで反応するようにする。
         .allowsWindowActivationEvents(true)
         // カレンダー本体の表示設定の影響を受けないよう、設定の倍率は渡さない。
-        .environment(\.locale, Locale(identifier: "ja_JP"))
+        .environment(\.locale, AppLanguage.current.screenLocale)
     }
 }
 
@@ -154,7 +154,7 @@ private struct EventDetailView: View {
     }
 
     private var calendarName: String {
-        event.sourceTitle.isEmpty ? event.calendarTitle : "\(event.calendarTitle)(\(event.sourceTitle))"
+        event.sourceTitle.isEmpty ? event.calendarTitle : String(localized: "\(event.calendarTitle)(\(event.sourceTitle))")
     }
 }
 
@@ -183,18 +183,24 @@ struct ConfirmationBar: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(message)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 8) {
-                Spacer(minLength: 0)
-                buttons
+            // 幅が足りないとき(英語など)は、ボタンを縦に並べる。
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    Spacer(minLength: 0)
+                    buttons
+                }
+                VStack(alignment: .trailing, spacing: 6) {
+                    buttons
+                }
             }
         }
     }
 
     private var message: String {
         switch confirmation {
-        case .discard: "変更を破棄しますか?"
-        case .saveSpan: "繰り返しの予定です。どの予定を変更しますか?"
-        case .delete: "「\(title)」を削除しますか?"
+        case .discard: String(localized: "変更を破棄しますか?")
+        case .saveSpan: String(localized: "繰り返しの予定です。どの予定を変更しますか?")
+        case .delete: String(localized: "「\(title)」を削除しますか?")
         }
     }
 

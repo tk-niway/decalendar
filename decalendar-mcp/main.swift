@@ -23,6 +23,13 @@ if let text = environment["DECALENDAR_MCP_LAUNCH_TIMEOUT"], let value = TimeInte
 if let text = environment["DECALENDAR_MCP_RESPONSE_TIMEOUT"], let value = TimeInterval(text) { responseTimeout = value }
 #endif
 
+// 文の言語は、アプリが起動のたびに書く表示の言語(`displayLanguage`)。文を作るたびに読む。
+var defaultsDomain = Bundle.main.bundleIdentifier ?? LanguageDefaults.appBundleIdentifier
+#if DEBUG
+if let domain = environment["DECALENDAR_MCP_DEFAULTS_DOMAIN"], !domain.isEmpty { defaultsDomain = domain }
+#endif
+let preferenceReader = HelperLanguage.preferenceReader(domain: defaultsDomain)
+
 let launchApp: (@Sendable () async throws -> Void)? = {
     guard allowsLaunch, let appURL else { return nil }
     return { try await AppLauncher.launch(appURL: appURL) }
@@ -36,7 +43,7 @@ let client = MCPBridgeClient(
         responseTimeout: responseTimeout
     )
 )
-let forwarder = ToolCallForwarder(client: client)
+let forwarder = ToolCallForwarder(client: client, messageBundle: { HelperLanguage.messageBundle(read: preferenceReader) })
 
 let server = Server(
     name: "decalendar",

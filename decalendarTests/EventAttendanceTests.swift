@@ -308,6 +308,29 @@ struct EventAttendanceTests {
         #expect(kana == ["アベ", "いとう", "さとう"])
     }
 
+    @Test("collationLocale で名前の並びが変わる。ja_JP は今までと同じ")
+    func collationLocaleChangesOrder() {
+        let names = ["王", "李", "张", "陈", "Zed", "Alice"]
+        func order(_ identifier: String) -> [String] {
+            EventAttendance.make(
+                attendees: names.map { person($0) }, organizer: nil, organizerIsCurrentUser: false,
+                collationLocale: Locale(identifier: identifier)
+            ).attendees.map(\.displayName)
+        }
+        #expect(order("ja_JP") == ["Alice", "Zed", "王", "李", "张", "陈"])
+        #expect(order("zh_CN") == ["陈", "李", "王", "张", "Alice", "Zed"])
+        #expect(order("ja_JP") != order("zh_CN"))
+    }
+
+    @Test("カレンダーの一覧の並び: 日本語は String の <、ほかは辞書順")
+    func listOrder() {
+        #expect(AppLanguage.listPrecedes("B", "a", language: .ja))  // "B" < "a"
+        #expect(!AppLanguage.listPrecedes("B", "a", language: .en))  // a < B
+        #expect(AppLanguage.listPrecedes("陈", "李", language: .zhHans))
+        #expect(AppLanguage.calendarListPrecedes(("iCloud", "Z"), ("Gmail", "A"), language: .en) == false)
+        #expect(AppLanguage.calendarListPrecedes(("iCloud", "a"), ("iCloud", "B"), language: .en))
+    }
+
     @Test("名前もメールもない人は最後。同じ名前は元の順")
     func namelessLastAndStable() {
         let result = make([

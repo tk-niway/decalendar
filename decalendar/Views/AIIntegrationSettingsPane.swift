@@ -161,7 +161,7 @@ struct AIIntegrationSettingsPane: View {
             Text("macOS の既定のカレンダー").tag("")
             Divider()
             ForEach(model.mcpWritableCalendars) { calendar in
-                Text("\(Text("● ").foregroundStyle(calendar.color))\(calendar.title)(\(calendar.sourceTitle))")
+                Text("\(Text(verbatim: "● ").foregroundStyle(calendar.color))\(calendar.title)(\(calendar.sourceTitle))")
                     .tag(calendar.id)
             }
         }
@@ -182,8 +182,8 @@ struct AIIntegrationSettingsPane: View {
             }
             clientRow(
                 name: "Claude Code",
-                detail: "ターミナルに貼り付けて実行します。",
-                buttonTitle: "コマンドをコピー",
+                detail: String(localized: "ターミナルに貼り付けて実行します。"),
+                buttonTitle: String(localized: "コマンドをコピー"),
                 copied: copiedClient == .claudeCode
             ) {
                 copy(MCPRegistration.claudeCodeCommand(helperPath: helperPath), for: .claudeCode)
@@ -191,8 +191,8 @@ struct AIIntegrationSettingsPane: View {
             VStack(alignment: .leading, spacing: 4) {
                 clientRow(
                     name: "Claude Desktop",
-                    detail: "インストール画面で「インストール」を押します。",
-                    buttonTitle: "Claude Desktop に追加",
+                    detail: String(localized: "インストール画面で「インストール」を押します。"),
+                    buttonTitle: String(localized: "Claude Desktop に追加"),
                     copied: false,
                     isBusy: isAddingToDesktop
                 ) {
@@ -206,8 +206,8 @@ struct AIIntegrationSettingsPane: View {
             }
             clientRow(
                 name: "ChatGPT",
-                detail: "プラグイン → MCP → 追加 → STDIO に貼ります。",
-                buttonTitle: "コマンドをコピー",
+                detail: String(localized: "プラグイン → MCP → 追加 → STDIO に貼ります。"),
+                buttonTitle: String(localized: "コマンドをコピー"),
                 copied: copiedClient == .chatGPT
             ) {
                 copy(MCPRegistration.chatGPTCommand(helperPath: helperPath), for: .chatGPT)
@@ -282,9 +282,9 @@ struct AIIntegrationSettingsPane: View {
             case .opened:
                 desktopMessage = nil
             case .revealedInFinder:
-                desktopMessage = "Claude Desktop で開けませんでした。Finder で表示したファイルを Claude Desktop で開いてください。"
+                desktopMessage = String(localized: "Claude Desktop で開けませんでした。Finder で表示したファイルを Claude Desktop で開いてください。")
             case .creationFailed:
-                desktopMessage = "拡張機能のファイルを作れませんでした"
+                desktopMessage = String(localized: "拡張機能のファイルを作れませんでした")
             }
         }
     }

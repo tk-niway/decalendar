@@ -54,7 +54,7 @@ struct DayIndex {
             for (day, text) in source.titles {
                 // 1 つのカレンダーの中で「・」でつないだ祝日名もあるため、分けて持つ。
                 holidayEntriesByDay[day, default: []].append(
-                    HolidayEntry(calendarID: source.calendarID, names: text.components(separatedBy: "・"))
+                    HolidayEntry(calendarID: source.calendarID, names: text.components(separatedBy: "・"))  // l10n:keep
                 )
             }
         }
@@ -76,6 +76,6 @@ struct DayIndex {
                 names.append(name)
             }
         }
-        return names.isEmpty ? nil : names.joined(separator: "・")
+        return names.isEmpty ? nil : names.joined(separator: "・")  // l10n:keep
     }
 }

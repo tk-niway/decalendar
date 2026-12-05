@@ -8,6 +8,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // ユニットテストのホストとして起動したときは、ウインドウの表示、ホットキーの登録、
         // カレンダーへのアクセスの要求を行わない。
         guard !Self.isRunningUnitTests else { return }
+        // 表示の言語を、`decalendar-mcp` が読めるように書く(`AppleLanguages` は設定を変えた時点で変わるので、
+        // それを読むと再起動の前に切り替わってしまう)。4 つのどれにも当たらない `AppleLanguages` は消す。
+        UserDefaults.standard.set(AppLanguage.current.code, forKey: LanguageDefaults.displayLanguageKey)
+        LanguagePreference().removeUnsupportedValue()
         model.start()
     }
 

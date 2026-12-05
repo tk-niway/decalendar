@@ -19,19 +19,19 @@ nonisolated enum MCPToolCatalog {
 
     static var instructions: String {
         """
-        \(MCPAppName.display) は、この Mac のカレンダーの予定を読み書きします。
-        日時は、時刻付きなら 2026-12-03T15:00:00+09:00 の形(タイムゾーンを省くとこの Mac のタイムゾーン)、終日の予定なら日付 2026-12-03 の形で書きます。終日の予定の end は最後の日です(1 日だけなら start と同じ日)。
-        予定の ID は、先に list_events で調べたものをそのまま使います。
+        \(MCPAppName.display) reads and writes events in the calendars on this Mac.
+        Write date-times like 2026-12-03T15:00:00+09:00 (if the time zone is omitted, this Mac's time zone is used), and all-day events as dates like 2026-12-03. For all-day events, end is the last day (the same as start for a one-day event).
+        Use event IDs exactly as returned by list_events.
         """
     }
 
     static let tools: [MCPToolDefinition] = [
         MCPToolDefinition(
             name: .listCalendars,
-            title: "カレンダーの一覧",
+            title: "List Calendars",
             description: """
-                この Mac のカレンダーの一覧を返します。ID、名前、アカウント名、書き込めるか(writable)、祝日カレンダーか(holiday)、カレンダーを指定せずに予定を作るときの作成先か(default_for_new_events)が分かります。
-                holiday と default_for_new_events は、該当するときだけ true で入ります(書いていなければ false)。
+                Returns the list of calendars on this Mac: each calendar's ID, name, account name, whether it is writable (writable), whether it is a holiday calendar (holiday), and whether it is where events are created when no calendar is specified (default_for_new_events).
+                holiday and default_for_new_events are present (true) only when they apply; if absent, they are false.
                 """,
             inputSchema: schema([:], required: []),
             readOnlyHint: true,
@@ -41,27 +41,27 @@ nonisolated enum MCPToolCatalog {
         ),
         MCPToolDefinition(
             name: .listEvents,
-            title: "予定の一覧",
+            title: "List Events",
             description: """
-                期間を指定して予定の一覧を返します。開始の早い順(同じ開始なら終日の予定が先)に並びます。
+                Returns the events in a date range, sorted by start time (all-day events first when the start is the same).
                 \(dateFormatNote)
-                end が日付ならその日を含み、日時ならその時刻は含みません。期間は 366 日までです。
-                1 回に \(eventPageSize) 件まで返します。続きがあるときは結果に next_cursor が入るので、その値を cursor に指定し、ほかの引数は同じにして呼び直すと、続きを得られます。
-                カレンダーの名前は結果の最初の calendars にまとめて返します(予定には calendar_id が入ります)。
-                結果に書いていない項目は、真偽の項目なら false、それ以外は値なしです。
-                keyword はタイトル、場所、メモの部分一致で絞り込みます(大文字小文字、全角半角は区別しません)。
+                If end is a date, that day is included; if it is a date-time, that moment is not included. The range can be up to 366 days.
+                Returns up to \(eventPageSize) events per call. If there are more, the result has next_cursor; call again with that value as cursor and the other arguments unchanged to get the rest.
+                Calendar names are returned together in calendars at the start of the result (each event has a calendar_id).
+                Fields that are not in the result are false for boolean fields and absent for the others.
+                keyword filters by partial match on the title, location, and notes (case and full-width/half-width differences are ignored).
                 \(eventIDNote)
                 """,
             inputSchema: schema([
-                "start": stringProperty("期間の開始。日付(2026-12-03)か日時(2026-12-03T09:00:00+09:00)。"),
-                "end": stringProperty("期間の終了。日付ならその日を含み、日時ならその時刻は含みません。"),
+                "start": stringProperty("Start of the range. A date (2026-12-03) or a date-time (2026-12-03T09:00:00+09:00)."),
+                "end": stringProperty("End of the range. If a date, that day is included; if a date-time, that moment is not included."),
                 "calendar_ids": [
                     "type": "array",
                     "items": ["type": "string"],
-                    "description": "対象にするカレンダーの ID。省くと、祝日を含むすべてのカレンダー。list_calendars で得た ID を使います。",
+                    "description": "IDs of the calendars to search. If omitted, all calendars including holiday calendars. Use IDs from list_calendars.",
                 ],
-                "keyword": stringProperty("タイトル、場所、メモに含まれる語。"),
-                "cursor": stringProperty("前の結果の next_cursor。続きを得るときだけ指定します。"),
+                "keyword": stringProperty("A word contained in the title, location, or notes."),
+                "cursor": stringProperty("next_cursor from the previous result. Specify it only to get the next page."),
             ], required: ["start", "end"]),
             readOnlyHint: true,
             destructiveHint: nil,
@@ -70,14 +70,14 @@ nonisolated enum MCPToolCatalog {
         ),
         MCPToolDefinition(
             name: .getEvent,
-            title: "予定の詳細",
+            title: "Get Event",
             description: """
-                予定 1 件の詳細を返します。一覧の項目に加えて、メモ(notes)、主催者(organizer)、参加者と出欠(attendees)、会議 URL(meeting_url)、変更できない理由(edit_restriction)が分かります。
-                結果に書いていない項目は、真偽の項目なら false、それ以外は値なしです。
+                Returns the details of one event. In addition to the fields in the list, it includes notes, the organizer (organizer), the attendees and their responses (attendees), the meeting URL (meeting_url), and the reason the event can't be edited (edit_restriction).
+                Fields that are not in the result are false for boolean fields and absent for the others.
                 \(eventIDNote)
                 """,
             inputSchema: schema([
-                "event_id": stringProperty("予定の ID。list_events などで得たものをそのまま使います。"),
+                "event_id": stringProperty("The event ID. Use the value from list_events or another call as is."),
             ], required: ["event_id"]),
             readOnlyHint: true,
             destructiveHint: nil,
@@ -86,23 +86,23 @@ nonisolated enum MCPToolCatalog {
         ),
         MCPToolDefinition(
             name: .createEvent,
-            title: "予定の作成",
+            title: "Create Event",
             description: """
-                予定を作ります。Decalendar の設定で許可されているときだけ使えます。
+                Creates an event. Available only when allowed in Decalendar's settings.
                 \(dateFormatNote)
-                終日の予定(all_day が true)では、start と end は日付で指定します。
-                calendar_id を省くと、設定の「予定を作るカレンダー」(なければ macOS の既定のカレンダー)に作ります。祝日カレンダーと書き込めないカレンダーには作れません。
-                繰り返しの予定は作れません。参加者や通知は設定できません。
-                結果の event に、作った予定の詳細が入ります。
+                For all-day events (all_day is true), specify start and end as dates.
+                If calendar_id is omitted, the event is created in the calendar chosen in settings (or macOS's default calendar if none is chosen). Events can't be created in holiday calendars or calendars that aren't writable.
+                Repeating events can't be created. Attendees and alerts can't be set.
+                The result's event contains the details of the created event.
                 """,
             inputSchema: schema([
-                "title": stringProperty("予定のタイトル。"),
-                "start": stringProperty("開始。時刻付きなら 2026-12-03T15:00:00+09:00、終日なら 2026-12-03。"),
-                "end": stringProperty("終了。時刻付きなら 2026-12-03T16:00:00+09:00、終日なら最後の日(1 日だけなら start と同じ日)。"),
-                "all_day": ["type": "boolean", "description": "終日の予定なら true。省くと false。"],
-                "calendar_id": stringProperty("作成先のカレンダーの ID。省くと設定の作成先。"),
-                "location": stringProperty("場所。"),
-                "notes": stringProperty("メモ。"),
+                "title": stringProperty("The event title."),
+                "start": stringProperty("Start. 2026-12-03T15:00:00+09:00 for a timed event, 2026-12-03 for an all-day event."),
+                "end": stringProperty("End. 2026-12-03T16:00:00+09:00 for a timed event; for an all-day event, the last day (the same as start for a one-day event)."),
+                "all_day": ["type": "boolean", "description": "true for an all-day event. false if omitted."],
+                "calendar_id": stringProperty("ID of the calendar to create the event in. If omitted, the calendar chosen in settings."),
+                "location": stringProperty("The location."),
+                "notes": stringProperty("The notes."),
             ], required: ["title", "start", "end"]),
             readOnlyHint: false,
             destructiveHint: false,
@@ -111,26 +111,26 @@ nonisolated enum MCPToolCatalog {
         ),
         MCPToolDefinition(
             name: .updateEvent,
-            title: "予定の変更",
+            title: "Update Event",
             description: """
-                予定を変更します。Decalendar の設定で許可されているときだけ使えます。
-                指定しなかった項目は変わりません。start だけを指定すると、予定の長さを保って end も同じだけずれます(終日の予定では日数を保ちます)。end だけ、または両方を指定したときは、指定どおりになります。
-                location と notes は、空の文字列 "" を渡すと消えます。参加者、通知、カレンダーは変えられません。
+                Updates an event. Available only when allowed in Decalendar's settings.
+                Fields you don't specify stay the same. If you specify only start, the event keeps its length and end moves by the same amount (all-day events keep their number of days). If you specify only end, or both, they are set as given.
+                Pass an empty string "" for location or notes to clear them. Attendees, alerts, and the calendar can't be changed.
                 \(dateFormatNote)
-                終日の予定では start と end は日付で指定します。all_day を false にして時刻付きにするときは、start と end の両方を日時で指定します。
-                繰り返しの予定では scope が必須です(this_event = この予定のみ、future_events = これ以降すべて)。
-                招待された予定と、書き込めないカレンダーの予定は変更できません。出欠の返事はできません。
-                変更の後は、結果の event の id を使ってください(ID が変わることがあります)。
+                For all-day events, specify start and end as dates. To change an event to a timed event by setting all_day to false, specify both start and end as date-times.
+                For repeating events, scope is required (this_event = this event only, future_events = this and all future events).
+                Events you were invited to, and events in calendars that aren't writable, can't be updated. Responding to invitations isn't supported.
+                After an update, use the id in the result's event (the ID may change).
                 \(eventIDNote)
                 """,
             inputSchema: schema([
-                "event_id": stringProperty("変更する予定の ID。list_events などで得たものをそのまま使います。"),
-                "title": stringProperty("新しいタイトル。"),
-                "start": stringProperty("新しい開始。時刻付きなら 2026-12-03T15:00:00+09:00、終日なら 2026-12-03。"),
-                "end": stringProperty("新しい終了。終日なら最後の日。"),
-                "all_day": ["type": "boolean", "description": "終日にするなら true、時刻付きにするなら false。"],
-                "location": stringProperty("新しい場所。空の文字列で消えます。"),
-                "notes": stringProperty("新しいメモ。空の文字列で消えます。"),
+                "event_id": stringProperty("The ID of the event to update. Use the value from list_events or another call as is."),
+                "title": stringProperty("The new title."),
+                "start": stringProperty("The new start. 2026-12-03T15:00:00+09:00 for a timed event, 2026-12-03 for an all-day event."),
+                "end": stringProperty("The new end. For an all-day event, the last day."),
+                "all_day": ["type": "boolean", "description": "true to make it an all-day event, false to make it a timed event."],
+                "location": stringProperty("The new location. An empty string clears it."),
+                "notes": stringProperty("The new notes. An empty string clears them."),
                 "scope": scopeProperty,
             ], required: ["event_id"]),
             readOnlyHint: false,
@@ -140,15 +140,15 @@ nonisolated enum MCPToolCatalog {
         ),
         MCPToolDefinition(
             name: .deleteEvent,
-            title: "予定の削除",
+            title: "Delete Event",
             description: """
-                予定を削除します。取り消せません。Decalendar の設定で許可されているときだけ使えます。
-                繰り返しの予定では scope が必須です(this_event = この予定のみ、future_events = これ以降すべて)。
-                招待された予定と、書き込めないカレンダーの予定は削除できません。
+                Deletes an event. This can't be undone. Available only when allowed in Decalendar's settings.
+                For repeating events, scope is required (this_event = this event only, future_events = this and all future events).
+                Events you were invited to, and events in calendars that aren't writable, can't be deleted.
                 \(eventIDNote)
                 """,
             inputSchema: schema([
-                "event_id": stringProperty("削除する予定の ID。list_events などで得たものをそのまま使います。"),
+                "event_id": stringProperty("The ID of the event to delete. Use the value from list_events or another call as is."),
                 "scope": scopeProperty,
             ], required: ["event_id"]),
             readOnlyHint: false,
@@ -165,15 +165,15 @@ nonisolated enum MCPToolCatalog {
     // MARK: - 説明の部品
 
     private static let dateFormatNote = """
-        日時の書き方: 時刻付きは 2026-12-03T15:00:00+09:00(タイムゾーンを省くとこの Mac のタイムゾーン)、終日は日付 2026-12-03。終日の予定の end は最後の日です(1 日だけなら start と同じ日)。
+        Date format: 2026-12-03T15:00:00+09:00 for timed events (if the time zone is omitted, this Mac's time zone is used), and a date like 2026-12-03 for all-day events. For all-day events, end is the last day (the same as start for a one-day event).
         """
 
-    private static let eventIDNote = "予定の ID(event_id)は、list_events で得たものをそのまま使います。"
+    private static let eventIDNote = "Use event IDs (event_id) exactly as returned by list_events."
 
     private static let scopeProperty: JSONValue = [
         "type": "string",
         "enum": ["this_event", "future_events"],
-        "description": "繰り返しの予定で必須。this_event = この予定のみ、future_events = これ以降すべて。",
+        "description": "Required for repeating events. this_event = this event only, future_events = this and all future events.",
     ]
 
     private static func stringProperty(_ description: String) -> JSONValue {

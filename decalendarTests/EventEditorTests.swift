@@ -336,6 +336,51 @@ struct EventEditorTests {
         #expect(editor.presentation?.anchor == .weekColumn(day))
     }
 
+    @Test("hasUnsavedDraft: フォームなし、変更なしは false、変更ありは true")
+    func hasUnsavedDraftBasics() {
+        #expect(!editor.hasUnsavedDraft)
+        editor.openNew(newDraft(), anchor: .plusButton)
+        #expect(!editor.hasUnsavedDraft)
+        editor.setTitle("変更")
+        #expect(editor.hasUnsavedDraft)
+    }
+
+    @Test("hasUnsavedDraft: 変更ありのまま壁紙表示に戻ると、form は nil でも true。resume の後も同じ")
+    func hasUnsavedDraftWhenSuspended() {
+        editor.openNew(newDraft(), anchor: .plusButton)
+        editor.setTitle("変更")
+        editor.suspend()
+        #expect(editor.form == nil)
+        #expect(editor.hasUnsavedDraft)
+        resume()
+        #expect(editor.form != nil)
+        #expect(editor.hasUnsavedDraft)
+    }
+
+    @Test("hasUnsavedDraft: 変更なしのまま壁紙表示に戻ると false。resume の後も false")
+    func hasUnsavedDraftWhenSuspendedUnchanged() {
+        editor.openNew(newDraft(), anchor: .plusButton)
+        editor.suspend()
+        #expect(!editor.hasUnsavedDraft)
+        resume()
+        #expect(!editor.hasUnsavedDraft)
+    }
+
+    @Test("hasUnsavedDraft: 破棄した後、保存した後は false")
+    func hasUnsavedDraftAfterDiscardAndSave() {
+        editor.openNew(newDraft(), anchor: .plusButton)
+        editor.setTitle("変更")
+        editor.requestCancel()
+        editor.resolveDiscard(true)
+        #expect(!editor.hasUnsavedDraft)
+
+        editor.openNew(newDraft(), anchor: .plusButton)
+        editor.setTitle("変更")
+        let result = editor.requestSave(validation: valid, using: writer)
+        #expect(result == .saved(createdCalendarID: "work"))
+        #expect(!editor.hasUnsavedDraft)
+    }
+
     @Test("suspend を 2 回呼んでも下書きは消えない")
     func suspendTwice() {
         editor.openNew(newDraft(), anchor: .plusButton)

@@ -13,7 +13,7 @@ struct MainCalendarView: View {
             ViewThatFits(in: .horizontal) {
                 ZStack(alignment: .leading) {
                     HStack(spacing: 12) {
-                        titleText(Self.longestTitle)
+                        widthSamples
                         MainNavigationButtons(model: model)
                         Spacer(minLength: 0)
                         MainViewModeToggle(model: model)
@@ -50,8 +50,15 @@ struct MainCalendarView: View {
         .panelBackground(opacity: model.settings.backgroundOpacity)
     }
 
-    /// 年月の見出しのうち、いちばん長くなる形(週表示の、月・日が 2 桁のとき。年は 1 回しか出ない)。
-    private static let longestTitle = "2026年12月28日 〜 12月28日"
+    /// 年月の見出しの幅を測る候補(週表示の、月・日が 2 桁のとき)。全部を重ねて、いちばん広いものを幅にする。
+    /// 英語は月の名前の幅が違うので、12 か月分と年をまたぐ形を重ねる。
+    private var widthSamples: some View {
+        ZStack(alignment: .leading) {
+            ForEach(DateUtil.weekTitleWidthSamples(), id: \.self) { sample in
+                titleText(sample)
+            }
+        }
+    }
 
     private func titleText(_ text: String) -> some View {
         Text(text)

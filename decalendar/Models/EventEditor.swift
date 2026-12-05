@@ -40,9 +40,9 @@ final class EventEditor {
         case invalid
     }
 
-    static let saveFailedMessage = "保存できませんでした"
-    static let deleteFailedMessage = "削除できませんでした"
-    static let openCalendarFailedMessage = "カレンダーを開けませんでした"
+    static let saveFailedMessage = String(localized: "保存できませんでした")
+    static let deleteFailedMessage = String(localized: "削除できませんでした")
+    static let openCalendarFailedMessage = String(localized: "カレンダーを開けませんでした")
 
     /// 今出しているもの。代入のたびに(同じ値でも)`onPresentationChange` を呼ぶ。
     private(set) var presentation: Presentation? {
@@ -63,6 +63,15 @@ final class EventEditor {
     var form: EventForm? {
         if case .form(let form) = presentation?.content { return form }
         return nil
+    }
+
+    /// 入力の途中で、まだ保存していない下書きがあるか。
+    /// 表示中のフォームの変更と、壁紙に戻ったときに取っておいたフォームの変更の、両方を見る
+    /// (取っておいた下書きは `form` が nil なので、`form` だけを見ると見逃す)。
+    var hasUnsavedDraft: Bool {
+        if form?.isDirty == true { return true }
+        if case .form(let suspended)? = suspendedForm?.content { return suspended.isDirty }
+        return false
     }
 
     var contentKind: EventInteractionRules.ContentKind? {

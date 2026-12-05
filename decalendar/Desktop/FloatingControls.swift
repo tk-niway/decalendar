@@ -149,6 +149,7 @@ private struct FloatingControlView: View {
         .shadow(color: .black.opacity(0.6 * (1 - opacity)), radius: 2, y: 1)
         .environment(\.fontScale, model.settings.fontScale)
         .environment(\.panelOpacity, opacity)
+        .environment(\.locale, AppLanguage.current.screenLocale)
         .focusEffectDisabled()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
