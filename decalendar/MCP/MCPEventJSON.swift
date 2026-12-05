@@ -42,7 +42,7 @@ enum MCPEventJSON {
             object["attendees"] = .array(attendees.map { person($0, includesFlags: true) })
         }
         if let url = event.meetingURL { object["meeting_url"] = .string(url.absoluteString) }
-        if let message = event.editRestriction.message { object["edit_restriction"] = .string(message) }
+        if let value = event.editRestriction.mcpValue { object["edit_restriction"] = .string(value) }
         return .object(object)
     }
 

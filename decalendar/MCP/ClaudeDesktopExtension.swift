@@ -72,7 +72,7 @@ enum ClaudeDesktopExtension {
                 continuation.resume(throwing: error)
             }
         }
-        guard status == 0 else { throw PackageError(message: "\(executable) が \(status) で終わりました") }
+        guard status == 0 else { throw PackageError(message: "\(executable) exited with status \(status)") }
     }
 
     /// アプリのアイコンを 512×512 の PNG にする。取れなければ nil。

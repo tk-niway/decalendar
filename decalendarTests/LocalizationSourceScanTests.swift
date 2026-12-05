@@ -7,7 +7,7 @@ struct LocalizationSourceScanTests {
     // MARK: - 走査の対象
 
     /// 走査するフォルダ(リポジトリの直下から)。
-    static let directories = ["decalendar"]
+    static let directories = ["decalendar", "MCPShared", "decalendar-mcp"]
 
     /// 走査しないファイル(日本語のパターンや語の一覧を持つ)。
     static let excludedFiles: Set<String> = [
@@ -15,8 +15,8 @@ struct LocalizationSourceScanTests {
         "decalendar/Support/HolidayCalendarRule.swift",
     ]
 
-    /// 走査しないフォルダ(AI 連携。段階 7 で走査に加える)。
-    static let excludedPrefixes = ["decalendar/MCP/"]
+    /// 走査しないフォルダ。
+    static let excludedPrefixes: [String] = []
 
     static var repositoryRoot: URL {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -84,6 +84,8 @@ struct LocalizationSourceScanTests {
         "変更を破棄しますか?",
         "編集を続ける",
         "言語",
+        "予定が見つかりません",
+        "カレンダーが見つかりません",
     ]
 
     private static func swiftFiles() throws -> [(url: URL, relativePath: String)] {

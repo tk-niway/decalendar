@@ -57,6 +57,370 @@
         }
       }
     },
+    "%@ から応答がありませんでした。もう一度試してください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ didn't respond. Try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ から応答がありませんでした。もう一度試してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 没有响应。请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 沒有回應。請再試一次。"
+          }
+        }
+      }
+    },
+    "%@ から応答がありませんでした。予定が変わったかどうか確認できません。list_events で確かめてから、必要なら操作し直してください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ didn't respond. It's unknown whether the event changed. Check with list_events, then retry if needed."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ から応答がありませんでした。予定が変わったかどうか確認できません。list_events で確かめてから、必要なら操作し直してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 没有响应。无法确认日程是否已更改。请先用 list_events 确认,需要时再重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 沒有回應。無法確認行程是否已更改。請先用 list_events 確認,需要時再重試。"
+          }
+        }
+      }
+    },
+    "%@ と decalendar-mcp の版が合いません。AI クライアントを再起動してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The versions of %@ and decalendar-mcp don't match. Restart your AI client."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ と decalendar-mcp の版が合いません。AI クライアントを再起動してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 与 decalendar-mcp 的版本不一致。请重新启动 AI 客户端。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 與 decalendar-mcp 的版本不一致。請重新啟動 AI 用戶端。"
+          }
+        }
+      }
+    },
+    "%@ との接続が切れました。もう一度試してください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The connection to %@ was lost. Try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ との接続が切れました。もう一度試してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与 %@ 的连接已断开。请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與 %@ 的連線已中斷。請再試一次。"
+          }
+        }
+      }
+    },
+    "%@ との接続が切れました。予定が変わったかどうか確認できません。list_events で確かめてから、必要なら操作し直してください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The connection to %@ was lost. It's unknown whether the event changed. Check with list_events, then retry if needed."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ との接続が切れました。予定が変わったかどうか確認できません。list_events で確かめてから、必要なら操作し直してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与 %@ 的连接已断开。无法确认日程是否已更改。请先用 list_events 确认,需要时再重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與 %@ 的連線已中斷。無法確認行程是否已更改。請先用 list_events 確認,需要時再重試。"
+          }
+        }
+      }
+    },
+    "%@ にカレンダーへのアクセスが許可されていません。システム設定 → プライバシーとセキュリティ → カレンダー で許可してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ doesn't have access to your calendars. Allow it in System Settings → Privacy & Security → Calendars."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ にカレンダーへのアクセスが許可されていません。システム設定 → プライバシーとセキュリティ → カレンダー で許可してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 没有日历的访问权限。请在 系统设置 → 隐私与安全性 → 日历 中允许。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 沒有行事曆的取用權限。請在 系統設定 → 隱私權與安全性 → 行事曆 中允許。"
+          }
+        }
+      }
+    },
+    "%@ に接続できませんでした(%@)。%@ は起動していますが、この接続は受け付けられません。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't connect to %1$@ (%2$@). %3$@ is running but doesn't accept this connection."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ に接続できませんでした(%2$@)。%3$@ は起動していますが、この接続は受け付けられません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接到 %1$@(%2$@)。%3$@ 正在运行,但不接受此连接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法連線到 %1$@(%2$@)。%3$@ 正在執行,但不接受此連線。"
+          }
+        }
+      }
+    },
+    "%@ の AI 連携がオフになっています。%@ の設定 → AI 連携 でオンにしてください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@'s AI integration is turned off. Turn it on in %2$@ Settings → AI Integration."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ の AI 連携がオフになっています。%2$@ の設定 → AI 連携 でオンにしてください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 的 AI 集成已关闭。请在 %2$@ 的设置 → AI 集成 中开启。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 的 AI 整合已關閉。請在 %2$@ 的設定 → AI 整合 中開啟。"
+          }
+        }
+      }
+    },
+    "%@ の形式が正しくありません。例: 2026-12-03T15:00:00+09:00" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ has an invalid format. Example: 2026-12-03T15:00:00+09:00"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の形式が正しくありません。例: 2026-12-03T15:00:00+09:00"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的格式不正确。例如:2026-12-03T15:00:00+09:00"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的格式不正確。例如:2026-12-03T15:00:00+09:00"
+          }
+        }
+      }
+    },
+    "%@ の設定で、AI からの予定の作成が許可されていません。設定 → AI 連携 で許可してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@'s settings don't allow AI to create events. Allow it in Settings → AI Integration."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の設定で、AI からの予定の作成が許可されていません。設定 → AI 連携 で許可してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的设置不允许 AI 创建日程。请在 设置 → AI 集成 中允许。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的設定不允許 AI 建立行程。請在 設定 → AI 整合 中允許。"
+          }
+        }
+      }
+    },
+    "%@ の設定で、AI からの予定の削除が許可されていません。設定 → AI 連携 で許可してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@'s settings don't allow AI to delete events. Allow it in Settings → AI Integration."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の設定で、AI からの予定の削除が許可されていません。設定 → AI 連携 で許可してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的设置不允许 AI 删除日程。请在 设置 → AI 集成 中允许。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的設定不允許 AI 刪除行程。請在 設定 → AI 整合 中允許。"
+          }
+        }
+      }
+    },
+    "%@ の設定で、AI からの予定の変更が許可されていません。設定 → AI 連携 で許可してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@'s settings don't allow AI to update events. Allow it in Settings → AI Integration."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の設定で、AI からの予定の変更が許可されていません。設定 → AI 連携 で許可してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的设置不允许 AI 更改日程。请在 设置 → AI 集成 中允许。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的設定不允許 AI 更改行程。請在 設定 → AI 整合 中允許。"
+          }
+        }
+      }
+    },
+    "%@ はこの Mac のタイムゾーンでは存在しない時刻です(夏時間の切り替え)。タイムゾーン付きで指定してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ doesn't exist in this Mac's time zone (daylight saving transition). Specify it with a time zone."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ はこの Mac のタイムゾーンでは存在しない時刻です(夏時間の切り替え)。タイムゾーン付きで指定してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 在这台 Mac 的时区中不存在(夏令时切换)。请带上时区指定。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 在這台 Mac 的時區中不存在(夏令時間切換)。請帶上時區指定。"
+          }
+        }
+      }
+    },
     "%@ はほかのアプリで使われているため設定できません。" : {
       "localizations" : {
         "en" : {
@@ -81,6 +445,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 已被其他 App 使用,無法設定。"
+          }
+        }
+      }
+    },
+    "%@ は文字列で指定してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ must be a string."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ は文字列で指定してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 必须是字符串。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 必須是字串。"
           }
         }
       }
@@ -165,6 +557,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請先將 %@ 移到「應用程式」檔案夾,再進行註冊。目前的位置是暫時的,即使註冊,下次啟動後也將無法使用。"
+          }
+        }
+      }
+    },
+    "%@ を指定してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Specify %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を指定してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请指定 %@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請指定 %@。"
+          }
+        }
+      }
+    },
+    "%@ を起動できませんでした" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't launch %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を起動できませんでした"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法启动 %@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法啟動 %@。"
           }
         }
       }
@@ -813,6 +1261,90 @@
         }
       }
     },
+    "all_day は true か false で指定してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set all_day to true or false."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "all_day は true か false で指定してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "all_day 请指定为 true 或 false。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "all_day 請指定為 true 或 false。"
+          }
+        }
+      }
+    },
+    "calendar_ids は文字列の配列で指定してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "calendar_ids must be an array of strings."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "calendar_ids は文字列の配列で指定してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "calendar_ids 必须是字符串数组。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "calendar_ids 必須是字串陣列。"
+          }
+        }
+      }
+    },
+    "cursor が正しくありません。最初から list_events を呼び直してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cursor is invalid. Call list_events again from the beginning."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cursor が正しくありません。最初から list_events を呼び直してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cursor 无效。请从头重新调用 list_events。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cursor 無效。請從頭重新呼叫 list_events。"
+          }
+        }
+      }
+    },
     "decalendar について" : {
       "localizations" : {
         "en" : {
@@ -898,6 +1430,34 @@
         }
       }
     },
+    "scope は this_event か future_events で指定してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set scope to this_event or future_events."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scope は this_event か future_events で指定してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scope 请指定为 this_event 或 future_events。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scope 請指定為 this_event 或 future_events。"
+          }
+        }
+      }
+    },
     "settings.pane.calendars" : {
       "comment" : "設定画面のサイドメニュー",
       "localizations" : {
@@ -923,6 +1483,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "行事曆"
+          }
+        }
+      }
+    },
+    "title、start、end を指定してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Specify title, start, and end."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "title、start、end を指定してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请指定 title、start 和 end。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請指定 title、start 和 end。"
           }
         }
       }
@@ -1064,6 +1652,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "還剩%@"
+          }
+        }
+      }
+    },
+    "このカレンダーには予定を作れません" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Events can't be created in this calendar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このカレンダーには予定を作れません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法在此日历中创建日程。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法在此行事曆中建立行程。"
           }
         }
       }
@@ -1316,6 +1932,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其他位置的 %@ 正在負責 AI 整合。AI 的操作將使用那邊的設定。"
+          }
+        }
+      }
+    },
+    "まだ始めていません" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not started yet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ始めていません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未启动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未啟動"
           }
         }
       }
@@ -1992,6 +2636,34 @@
         }
       }
     },
+    "タイトルを入れてください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a title."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タイトルを入れてください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入标题。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請輸入標題。"
+          }
+        }
+      }
+    },
     "タイトルを隠す" : {
       "localizations" : {
         "en" : {
@@ -2328,6 +3000,34 @@
         }
       }
     },
+    "不明なエラー" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown error"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不明なエラー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未知错误"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未知錯誤"
+          }
+        }
+      }
+    },
     "主催者" : {
       "localizations" : {
         "en" : {
@@ -2576,6 +3276,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新行程的行事曆"
+          }
+        }
+      }
+    },
+    "予定を作るカレンダーがありません" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no calendar to create the event in."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予定を作るカレンダーがありません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可用于创建日程的日历。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有可用來建立行程的行事曆。"
           }
         }
       }
@@ -3028,6 +3756,34 @@
         }
       }
     },
+    "保存できませんでした(%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save the event (%@)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存できませんでした(%@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法保存(%@)。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法儲存(%@)。"
+          }
+        }
+      }
+    },
     "元の配置で壁紙に戻す" : {
       "localizations" : {
         "en" : {
@@ -3192,6 +3948,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法刪除。"
+          }
+        }
+      }
+    },
+    "削除できませんでした(%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't delete the event (%@)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除できませんでした(%@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法删除(%@)。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法刪除(%@)。"
           }
         }
       }
@@ -3404,6 +4188,34 @@
         }
       }
     },
+    "変える項目を指定してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Specify at least one field to change."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変える項目を指定してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请指定要更改的项目。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請指定要更改的項目。"
+          }
+        }
+      }
+    },
     "変更を破棄しますか?" : {
       "localizations" : {
         "en" : {
@@ -3484,6 +4296,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "永遠顯示"
+          }
+        }
+      }
+    },
+    "引数はオブジェクトで指定してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arguments must be an object."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "引数はオブジェクトで指定してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "参数必须是对象。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "參數必須是物件。"
           }
         }
       }
@@ -3628,6 +4468,34 @@
         }
       }
     },
+    "時刻付きの予定の start と end は日時で指定してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For timed events, specify start and end as date-times."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時刻付きの予定の start と end は日時で指定してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "带时间的日程,start 和 end 请指定为日期时间。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有時間的行程,start 和 end 請指定為日期時間。"
+          }
+        }
+      }
+    },
     "最前面に表示" : {
       "localizations" : {
         "en" : {
@@ -3708,6 +4576,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "月視圖(⌘1)"
+          }
+        }
+      }
+    },
+    "期間の終了は開始より後にしてください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The end of the period must be after the start."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期間の終了は開始より後にしてください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期间的结束必须晚于开始。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期間的結束必須晚於開始。"
+          }
+        }
+      }
+    },
+    "期間は 366 日以内にしてください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The period must be 366 days or less."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期間は 366 日以内にしてください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期间不能超过 366 天。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期間不能超過 366 天。"
           }
         }
       }
@@ -3936,6 +4860,34 @@
         }
       }
     },
+    "止めました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "止めました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已停止"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已停止"
+          }
+        }
+      }
+    },
     "消去" : {
       "localizations" : {
         "en" : {
@@ -3960,6 +4912,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清除"
+          }
+        }
+      }
+    },
+    "知らない操作です: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown operation: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "知らない操作です: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未知的操作:%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未知的操作:%@"
           }
         }
       }
@@ -4160,6 +5140,34 @@
         }
       }
     },
+    "終日の予定の start と end は日付(例: 2026-12-03)で指定してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For all-day events, specify start and end as dates (for example, 2026-12-03)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終日の予定の start と end は日付(例: 2026-12-03)で指定してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全天日程的 start 和 end 请指定为日期(例如 2026-12-03)。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全天行程的 start 和 end 請指定為日期(例如 2026-12-03)。"
+          }
+        }
+      }
+    },
     "終日の予定を表示" : {
       "localizations" : {
         "en" : {
@@ -4184,6 +5192,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示全天行程"
+          }
+        }
+      }
+    },
+    "終日をオフにするときは、start と end を日時で指定してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When turning off all-day, specify start and end as date-times."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終日をオフにするときは、start と end を日時で指定してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭全天时,start 和 end 请指定为日期时间。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉全天時,start 和 end 請指定為日期時間。"
+          }
+        }
+      }
+    },
+    "続きがあります。next_cursor の値を cursor に指定して list_events を呼び直すと、続きの予定を得られます(start、end、calendar_ids、keyword は同じにしてください)。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are more events. Call list_events again with next_cursor as cursor to get them (keep start, end, calendar_ids, and keyword the same)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "続きがあります。next_cursor の値を cursor に指定して list_events を呼び直すと、続きの予定を得られます(start、end、calendar_ids、keyword は同じにしてください)。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还有更多日程。把 next_cursor 的值作为 cursor 再次调用 list_events 即可获取(start、end、calendar_ids 和 keyword 保持不变)。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還有更多行程。把 next_cursor 的值作為 cursor 再次呼叫 list_events 即可取得(start、end、calendar_ids 和 keyword 保持不變)。"
           }
         }
       }
@@ -4268,6 +5332,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重複"
+          }
+        }
+      }
+    },
+    "繰り返しの予定です。scope に this_event(この予定のみ)か future_events(これ以降すべて)を指定してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is a repeating event. Set scope to this_event (this event only) or future_events (this and all future events)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繰り返しの予定です。scope に this_event(この予定のみ)か future_events(これ以降すべて)を指定してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是重复日程。请将 scope 指定为 this_event(仅此日程)或 future_events(此日程及之后所有)。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這是重複行程。請將 scope 指定為 this_event(僅此行程)或 future_events(此行程及之後所有)。"
           }
         }
       }
@@ -4560,6 +5652,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示天數:%lld 天"
+          }
+        }
+      }
+    },
+    "要求を読めませんでした" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read the request."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要求を読めませんでした"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取请求。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取請求。"
           }
         }
       }

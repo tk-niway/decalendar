@@ -11,15 +11,6 @@ nonisolated enum MCPWritePermission: String, Sendable {
     case create
     case update
     case delete
-
-    /// 断る文に入れる語。
-    var verb: String {
-        switch self {
-        case .create: "作成"
-        case .update: "変更"
-        case .delete: "削除"
-        }
-    }
 }
 
 /// AI に提供するツール(F12)。

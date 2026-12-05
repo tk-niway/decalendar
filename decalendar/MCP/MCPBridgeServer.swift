@@ -21,7 +21,7 @@ nonisolated final class MCPBridgeServer: @unchecked Sendable {
     private let acceptQueue = DispatchQueue(label: "decalendar.mcp.accept")
     private let lock = NSLock()
 
-    private var _status: Status = .failed("まだ始めていません")
+    private var _status: Status = .failed(String(localized: "まだ始めていません"))
     private var listenFD: Int32 = -1
     private var source: DispatchSourceRead?
     private var listeningPath: String?
@@ -65,7 +65,7 @@ nonisolated final class MCPBridgeServer: @unchecked Sendable {
         }
         lock.unlock()
 
-        var lastError = "不明なエラー"
+        var lastError = String(localized: "不明なエラー")
         for path in endpoint.candidates {
             do {
                 switch try listen(at: path) {
@@ -158,7 +158,7 @@ nonisolated final class MCPBridgeServer: @unchecked Sendable {
         socketIdentity = nil
         listenFD = -1
         connections = [:]
-        _status = .failed("止めました")
+        _status = .failed(String(localized: "止めました"))
         lock.unlock()
 
         source?.cancel()
