@@ -65,6 +65,15 @@ final class EventEditor {
         return nil
     }
 
+    /// 入力の途中で、まだ保存していない下書きがあるか。
+    /// 表示中のフォームの変更と、壁紙に戻ったときに取っておいたフォームの変更の、両方を見る
+    /// (取っておいた下書きは `form` が nil なので、`form` だけを見ると見逃す)。
+    var hasUnsavedDraft: Bool {
+        if form?.isDirty == true { return true }
+        if case .form(let suspended)? = suspendedForm?.content { return suspended.isDirty }
+        return false
+    }
+
     var contentKind: EventInteractionRules.ContentKind? {
         switch presentation?.content {
         case .dayList: .dayList

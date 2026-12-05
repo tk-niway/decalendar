@@ -53,6 +53,9 @@ final class AppModel {
     /// ホットキーの登録に失敗したときの理由(設定画面に表示する)。
     private(set) var hotKeyError: String?
 
+    /// 言語の変更のための再起動を始められなかったとき true(設定画面に文を出す)。
+    private(set) var relaunchFailed = false
+
     /// AI クライアントからの接続を受けるサーバーと、要求の処理(F12)。
     @ObservationIgnored private var mcpServer: MCPBridgeServer?
     @ObservationIgnored private var mcpToolHandler: MCPToolHandler?
@@ -141,6 +144,23 @@ final class AppModel {
     /// 終了時に待ち受けを止め、ソケットのファイルを消す。
     func stopMCP() {
         mcpServer?.stop()
+    }
+
+    // MARK: - 言語の変更
+
+    /// 言語の変更を反映するために、アプリを終了して開き直す。
+    /// 開き直す小さなシェルを起動できなければ、終了せずに `relaunchFailed` を立てる。
+    /// 下書きの確認は、呼ぶ側(設定画面)が `editor.hasUnsavedDraft` を見て行う。
+    /// 終了は ⌘Q と同じ(`applicationWillTerminate` で AI 連携の受け口を閉じる。下書きと配置の変更は残らない)。
+    func restartForLanguageChange(waitForVersion: String? = nil) {
+        do {
+            try AppRelauncher.spawn(waitForVersion: waitForVersion)
+        } catch {
+            relaunchFailed = true
+            return
+        }
+        relaunchFailed = false
+        NSApp.terminate(nil)
     }
 
     /// AI クライアントに登録するヘルパー(`decalendar-mcp`)のパス。シンボリックリンクは解決する。

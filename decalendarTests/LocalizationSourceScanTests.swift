@@ -81,6 +81,9 @@ struct LocalizationSourceScanTests {
         "祝日",
         "自分",
         "表示するカレンダー",
+        "変更を破棄しますか?",
+        "編集を続ける",
+        "言語",
     ]
 
     private static func swiftFiles() throws -> [(url: URL, relativePath: String)] {

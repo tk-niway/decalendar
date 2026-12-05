@@ -80,9 +80,17 @@ private struct GeneralSettingsPane: View {
     let model: AppModel
     @Bindable var updater: AppUpdater
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    /// 言語の設定(保存してある値)。「一般」を表示したときと、設定のウインドウが前面に来たときに読み直す。
+    @State private var languageSetting = LanguagePreference().setting
+    /// 再起動の後の言語が、いまの表示の言語と違うか(「再起動」ボタンを出すか)。
+    @State private var needsRestart = Self.restartIsNeeded()
+    /// 入力中の予定があるときの、破棄の確認。
+    @State private var showsDiscardAlert = false
 
     var body: some View {
         Form {
+            languageSection
+
             Section {
                 Toggle("ログイン時に起動", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, enabled in
@@ -121,6 +129,87 @@ private struct GeneralSettingsPane: View {
             }
         }
         .formStyle(.grouped)
+        .onAppear { reloadLanguage() }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+            reloadLanguage()
+        }
+        .alert("変更を破棄しますか?", isPresented: $showsDiscardAlert) {
+            Button("編集を続ける", role: .cancel) {}
+            Button("破棄して再起動", role: .destructive) { restart() }
+        } message: {
+            Text("入力中の予定は保存されずに、アプリを再起動します。")
+        }
+    }
+
+    // MARK: 言語
+
+    private var languageSection: some View {
+        Section {
+            LabeledContent("言語") {
+                HStack {
+                    if needsRestart {
+                        Button("再起動") { requestRestart() }
+                    }
+                    Picker("言語", selection: languageBinding) {
+                        Text("システムと同じ").tag(LanguageSetting.system)
+                        Divider()
+                        // 言語の名前は、その言語で書く(訳さない)。
+                        Text(verbatim: "日本語").tag(LanguageSetting.language(.ja))  // l10n:keep
+                        Text(verbatim: "English").tag(LanguageSetting.language(.en))
+                        Text(verbatim: "简体中文").tag(LanguageSetting.language(.zhHans))  // l10n:keep
+                        Text(verbatim: "繁體中文").tag(LanguageSetting.language(.zhHant))  // l10n:keep
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .fixedSize()
+                }
+            }
+        } footer: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("言語の変更は、アプリの再起動の後に反映されます。")
+                if model.relaunchFailed {
+                    Text("再起動できませんでした。アプリを終了して、もう一度起動してください。")
+                        .foregroundStyle(.red)
+                }
+            }
+            .foregroundStyle(.secondary)
+        }
+    }
+
+    /// 選ぶとすぐに保存する(画面の言語は、再起動するまで変えない)。
+    private var languageBinding: Binding<LanguageSetting> {
+        Binding(
+            get: { languageSetting },
+            set: { newValue in
+                LanguagePreference().set(newValue)
+                reloadLanguage()
+            }
+        )
+    }
+
+    private func reloadLanguage() {
+        languageSetting = LanguagePreference().setting
+        needsRestart = Self.restartIsNeeded()
+    }
+
+    private static func restartIsNeeded() -> Bool {
+        LanguagePreference().languageAfterRestart(globalPreferredLanguages: LanguagePreference.globalPreferredLanguages())
+            != AppLanguage.current
+    }
+
+    /// 入力中の予定があるときは、確認を出してから再起動する。
+    private func requestRestart() {
+        if model.editor.hasUnsavedDraft {
+            showsDiscardAlert = true
+        } else {
+            restart()
+        }
+    }
+
+    private func restart() {
+        // 知らない値が残っていたときに消すため、いま選んでいる値をもう一度書く。
+        LanguagePreference().set(LanguagePreference().setting)
+        model.restartForLanguageChange(waitForVersion: updater.pendingInstallVersion)
     }
 
     private static var appVersion: String {
