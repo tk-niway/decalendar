@@ -7,6 +7,18 @@ nonisolated private func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int
 }
 
 struct DateUtilTests {
+    // MARK: - Calendar の使い回し
+
+    @Test("DateUtil.calendar を何度読んでも、Calendar を作り直さない")
+    func calendarIsReused() {
+        _ = DateUtil.calendar
+        let before = DateUtil.calendarBuildCount
+        for _ in 0..<1000 {
+            _ = DateUtil.calendar
+        }
+        #expect(DateUtil.calendarBuildCount == before)
+    }
+
     // MARK: - 日曜始まりの週
 
     @Test("週の 7 日間は日曜始まり", arguments: [

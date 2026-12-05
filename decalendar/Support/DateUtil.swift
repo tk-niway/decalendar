@@ -4,13 +4,15 @@ import Foundation
 enum DateUtil {
     static let weekdaySymbols = ["日", "月", "火", "水", "木", "金", "土"]
 
+    /// 作った `Calendar` を使い回す。タイムゾーンが変わったら、次の呼び出しで作り直す。
+    private static var calendarCache = CalendarCache()
+
     static var calendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.locale = Locale(identifier: "ja_JP")
-        calendar.timeZone = .current
-        calendar.firstWeekday = 1
-        return calendar
+        calendarCache.calendar(for: TimeZone.current)
     }
+
+    /// `calendar` を作った回数(テスト用)。
+    static var calendarBuildCount: Int { calendarCache.buildCount }
 
     static func startOfDay(_ date: Date) -> Date {
         calendar.startOfDay(for: date)

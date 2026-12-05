@@ -22,22 +22,34 @@ final class CalendarStore: CalendarWriting, MCPCalendarSource {
     /// 祝日カレンダー(「日本の祝日」など)。予定としては表示せず、日付のハイライトにだけ使う(F6)。
     private(set) var holidayCalendars: [CalendarInfo] = []
 
-    /// 祝日カレンダーごとの祝日。外側のキーはカレンダーの識別子、内側のキーはその日の 0 時。
-    private(set) var holidays: [String: [Date: String]] = [:]
+    /// 日ごとの予定と祝日名の索引。`reload(range:)` で作り直す。
+    private(set) var dayIndex = DayIndex()
 
-    /// `reload(range:)` を終えるたびに呼ぶ(アクセスがなく早期に抜けたときも)。
+    /// 読み直したときに呼ぶ(アクセスがなく早期に抜けたときも。期間が同じで省いたときは呼ばない)。
     @ObservationIgnored var onEventsReload: (() -> Void)?
 
     @ObservationIgnored private let eventStore = EKEventStore()
-    @ObservationIgnored private var lastRange: DateInterval?
+    /// 直前に読み込んだ期間。
+    @ObservationIgnored private(set) var lastRange: DateInterval?
     @ObservationIgnored private var changeObserver: Task<Void, Never>?
+    /// 変更通知をまとめ、自分の書き込みの通知を見分ける。
+    @ObservationIgnored private let changeGate: ChangeNotificationGate
 
-    init() {
+    /// `observesStoreChanges` が false のときは、変更通知を待たない(テストで、本物の通知に左右されないため)。
+    init(changeGate: ChangeNotificationGate = ChangeNotificationGate(), observesStoreChanges: Bool = true) {
+        self.changeGate = changeGate
+        changeGate.onFire = { [weak self] in self?.reloadLastRange() }
+        guard observesStoreChanges else { return }
         changeObserver = Task { [weak self] in
             for await _ in NotificationCenter.default.notifications(named: .EKEventStoreChanged) {
-                self?.reloadLastRange()
+                self?.storeDidChange()
             }
         }
+    }
+
+    /// カレンダーの内容が変わったという通知を受けたとき。通知のループとテストから呼ぶ。
+    func storeDidChange() {
+        changeGate.notificationArrived()
     }
 
     // MARK: - アクセス許可
@@ -78,15 +90,23 @@ final class CalendarStore: CalendarWriting, MCPCalendarSource {
 
     // MARK: - 読み込み
 
+    /// 期間が直前の読み込みと同じなら読み直さない。`force` が true のときは、同じでも読み直す。
+    func reloadIfNeeded(range: DateInterval, force: Bool = false) {
+        if !force, range == lastRange { return }
+        reload(range: range)
+    }
+
     func reload(range: DateInterval) {
         defer { onEventsReload?() }
+        // この読み直しは、待っている変更通知の分も含む。
+        changeGate.reloadPerformed()
         lastRange = range
 
         guard access == .granted else {
             calendars = []
             events = []
             holidayCalendars = []
-            holidays = [:]
+            dayIndex = DayIndex()
             return
         }
 
@@ -97,10 +117,13 @@ final class CalendarStore: CalendarWriting, MCPCalendarSource {
         calendars = Self.makeInfos(normalCalendars)
         self.holidayCalendars = Self.makeInfos(holidayCalendars)
 
-        events = fetchEvents(in: range, calendars: normalCalendars).map { CalendarEvent($0) }
-        holidays = Dictionary(uniqueKeysWithValues: holidayCalendars.map {
+        let titles = Dictionary(uniqueKeysWithValues: holidayCalendars.map {
             ($0.calendarIdentifier, makeHolidays(fetchEvents(in: range, calendars: [$0])))
         })
+        // 索引には、並べ替えた後の祝日カレンダーの順(アカウント名 → 名前)で渡す。
+        let sources = self.holidayCalendars.map { DayIndex.HolidaySource(calendarID: $0.id, titles: titles[$0.id] ?? [:]) }
+        events = fetchEvents(in: range, calendars: normalCalendars).map { CalendarEvent($0) }
+        dayIndex = DayIndex(events: events, holidays: sources, range: range)
     }
 
     private static func makeInfos(_ calendars: [EKCalendar]) -> [CalendarInfo] {
@@ -206,8 +229,9 @@ final class CalendarStore: CalendarWriting, MCPCalendarSource {
     }
 
     /// 書き込みを行い、成功したら表示をすぐ更新する(`EKEventStoreChanged` の到着を待たない)。
-    /// 失敗したら、保存されなかった変更を捨てる。
-    private func commit(_ write: () throws -> Void) throws {
+    /// その書き込みで届く変更通知では読み直さない。失敗したら、保存されなかった変更を捨てる。
+    /// テストから呼ぶ。
+    func commit(_ write: () throws -> Void) throws {
         do {
             try write()
         } catch {
@@ -215,6 +239,7 @@ final class CalendarStore: CalendarWriting, MCPCalendarSource {
             throw error
         }
         reloadLastRange()
+        changeGate.ownWriteCommitted()
     }
 
     /// 繰り返しでない予定は識別子で、繰り返しの予定は回の元の開始日時で探す。
