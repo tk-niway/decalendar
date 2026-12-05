@@ -10,7 +10,7 @@ struct CalendarVisibilitySections: View {
     let settings: AppSettings
 
     /// 一覧の下に置く説明。
-    static let footer = "祝日は、日付の色と祝日名だけを切り替えます。"
+    static let footer = String(localized: "祝日は、日付の色と祝日名だけを切り替えます。")
 
     var body: some View {
         ForEach(sections, id: \.source) { group in
@@ -90,9 +90,9 @@ extension CalendarTarget {
     /// 設定画面の列の見出し。
     var columnTitle: String {
         switch self {
-        case .main: "メイン"
-        case .sub: "サブ"
-        case .menuBar: "メニューバー"
+        case .main: String(localized: "メイン")
+        case .sub: String(localized: "サブ")
+        case .menuBar: String(localized: "メニューバー")
         }
     }
 

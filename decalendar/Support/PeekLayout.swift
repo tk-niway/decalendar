@@ -63,10 +63,11 @@ enum PeekLayout {
     /// タイトルバーの案内。hotKey はホットキーの表示名(なければ nil)。
     /// 変えたときは、壁紙に戻ると元の配置に戻ることが分かる文言にする。
     static func hint(hotKey: String?, isChanged: Bool) -> String {
-        let destination = isChanged ? "元の配置に戻る" : "壁紙に戻る"
         if let hotKey {
-            return "\(hotKey) または Esc で\(destination)"
+            return isChanged
+                ? String(localized: "\(hotKey) または Esc で元の配置に戻る")
+                : String(localized: "\(hotKey) または Esc で壁紙に戻る")
         }
-        return "Esc で\(destination)"
+        return isChanged ? String(localized: "Esc で元の配置に戻る") : String(localized: "Esc で壁紙に戻る")
     }
 }

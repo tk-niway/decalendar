@@ -82,7 +82,7 @@ struct CalendarEvent: Identifiable, Hashable {
         // 繰り返し予定は同じ識別子を共有するので、開始日時を加えて区別する。
         id = "\(event.calendarItemIdentifier)-\(event.startDate.timeIntervalSince1970)"
         let trimmed = event.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        title = trimmed.isEmpty ? "(タイトルなし)" : trimmed
+        title = trimmed.isEmpty ? String(localized: "(タイトルなし)") : trimmed
         startDate = event.startDate
         endDate = event.endDate
         isAllDay = event.isAllDay
@@ -97,7 +97,7 @@ struct CalendarEvent: Identifiable, Hashable {
         location = event.location
         notes = event.notes
         calendarTitle = event.calendar.title
-        sourceTitle = event.calendar.source?.title ?? "その他"
+        sourceTitle = event.calendar.source?.title ?? String(localized: "その他")
         editRestriction = EditRestriction.make(
             allowsContentModifications: event.calendar.allowsContentModifications,
             hasAttendees: !(event.attendees ?? []).isEmpty,

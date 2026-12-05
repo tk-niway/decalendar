@@ -45,14 +45,14 @@ struct HotKeyRecorder: View {
     }
 
     private var label: String {
-        if isRecording { return "キーを入力…" }
-        return model.settings.hotKey?.displayString ?? "未設定"
+        if isRecording { return String(localized: "キーを入力…") }
+        return model.settings.hotKey?.displayString ?? String(localized: "未設定")
     }
 
     private func startRecording() {
         guard !isRecording else { return }
         isRecording = true
-        hint = "⌘ ⌥ ⌃ のいずれかを含む組み合わせを押してください(Esc で取り消し)"
+        hint = String(localized: "⌘ ⌥ ⌃ のいずれかを含む組み合わせを押してください(Esc で取り消し)")
         model.setHotKeyRecording(true)
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             if event.keyCode == 53, event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty {
@@ -60,7 +60,7 @@ struct HotKeyRecorder: View {
                 return nil
             }
             guard let shortcut = HotKeyShortcut(event: event) else {
-                hint = "⌘ ⌥ ⌃ のいずれかを含めてください(Esc で取り消し)"
+                hint = String(localized: "⌘ ⌥ ⌃ のいずれかを含めてください(Esc で取り消し)")
                 return nil
             }
             stopRecording()

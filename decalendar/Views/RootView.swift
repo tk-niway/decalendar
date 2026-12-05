@@ -158,7 +158,7 @@ private struct PeekTitleBar: View {
                 }
                 .buttonStyle(.plain)
                 .onHover { isHoveringClose = $0 }
-                .help(model.isPeekLayoutChanged ? "元の配置で壁紙に戻す" : "壁紙に戻す")
+                .help(model.isPeekLayoutChanged ? String(localized: "元の配置で壁紙に戻す") : String(localized: "壁紙に戻す"))
 
                 if model.isPeekLayoutChanged {
                     KeepLayoutButton(model: model)
@@ -166,7 +166,7 @@ private struct PeekTitleBar: View {
                 }
             }
 
-            Text("decalendar")
+            Text(verbatim: "decalendar")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .allowsHitTesting(false)

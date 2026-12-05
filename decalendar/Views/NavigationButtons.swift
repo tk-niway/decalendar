@@ -8,9 +8,9 @@ struct MainNavigationButtons: View {
     var body: some View {
         let isMonth = model.settings.displayMode == .month
         NavigationButtons(
-            previousHelp: isMonth ? "前の月" : "前の週",
-            nextHelp: isMonth ? "次の月" : "次の週",
-            todayHelp: isMonth ? "今月" : "今週",
+            previousHelp: isMonth ? String(localized: "前の月") : String(localized: "前の週"),
+            nextHelp: isMonth ? String(localized: "次の月") : String(localized: "次の週"),
+            todayHelp: isMonth ? String(localized: "今月") : String(localized: "今週"),
             isTodayDisabled: FocusDate.isShowingToday(
                 focus: model.focusDate, mode: model.settings.displayMode, today: model.today
             ),
@@ -27,9 +27,9 @@ struct MiniNavigationButtons: View {
 
     var body: some View {
         NavigationButtons(
-            previousHelp: "前の月",
-            nextHelp: "次の月",
-            todayHelp: "今月",
+            previousHelp: String(localized: "前の月"),
+            nextHelp: String(localized: "次の月"),
+            todayHelp: String(localized: "今月"),
             isTodayDisabled: model.isMiniShowingToday,
             compact: true,
             onPrevious: { model.moveMini(by: -1) },
@@ -43,7 +43,7 @@ struct MiniNavigationButtons: View {
 struct NavigationButtons: View {
     let previousHelp: String
     let nextHelp: String
-    var todayHelp = "今日"
+    var todayHelp = String(localized: "今日")
     var isTodayDisabled = false
     var compact = false
     let onPrevious: () -> Void

@@ -49,7 +49,7 @@ struct DayNumber: View {
     @Environment(\.fontScale) private var scale
 
     var body: some View {
-        Text("\(DateUtil.day(date))")
+        Text(verbatim: "\(DateUtil.day(date))")
             .appFont(style, weight: isToday ? .bold : .regular)
             .monospacedDigit()
             .foregroundStyle(isToday ? Color.white : DayStyle.color(for: date, isHoliday: isHoliday))

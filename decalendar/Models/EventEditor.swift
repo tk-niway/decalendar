@@ -40,9 +40,9 @@ final class EventEditor {
         case invalid
     }
 
-    static let saveFailedMessage = "保存できませんでした"
-    static let deleteFailedMessage = "削除できませんでした"
-    static let openCalendarFailedMessage = "カレンダーを開けませんでした"
+    static let saveFailedMessage = String(localized: "保存できませんでした")
+    static let deleteFailedMessage = String(localized: "削除できませんでした")
+    static let openCalendarFailedMessage = String(localized: "カレンダーを開けませんでした")
 
     /// 今出しているもの。代入のたびに(同じ値でも)`onPresentationChange` を呼ぶ。
     private(set) var presentation: Presentation? {

@@ -25,14 +25,14 @@ struct EventFormView: View {
                 .toggleStyle(.checkbox)
 
             dateRow(
-                "開始",
+                String(localized: "開始"),
                 value: draft.start,
                 isAllDay: draft.isAllDay,
                 setDay: { editor.setStart(EventFormLogic.combine(day: $0, time: draft.start)) },
                 setTime: { editor.setStart(EventFormLogic.combine(day: draft.start, time: $0)) }
             )
             dateRow(
-                "終了",
+                String(localized: "終了"),
                 value: draft.end,
                 isAllDay: draft.isAllDay,
                 setDay: { editor.setEnd(EventFormLogic.combine(day: $0, time: draft.end)) },
@@ -95,11 +95,11 @@ struct EventFormView: View {
         HStack(spacing: 8) {
             Text(label)
                 .frame(width: 56, alignment: .leading)
-            DatePicker("", selection: Binding(get: { value }, set: setDay), displayedComponents: .date)
+            DatePicker(selection: Binding(get: { value }, set: setDay), displayedComponents: .date) { EmptyView() }
                 .labelsHidden()
                 .datePickerStyle(.field)
             if !isAllDay {
-                DatePicker("", selection: Binding(get: { value }, set: setTime), displayedComponents: .hourAndMinute)
+                DatePicker(selection: Binding(get: { value }, set: setTime), displayedComponents: .hourAndMinute) { EmptyView() }
                     .labelsHidden()
                     .datePickerStyle(.field)
             }
@@ -122,7 +122,7 @@ struct EventFormView: View {
             case .edit(let event):
                 HStack(spacing: 6) {
                     Circle().fill(event.color).frame(width: 10, height: 10)
-                    Text(event.sourceTitle.isEmpty ? event.calendarTitle : "\(event.calendarTitle)(\(event.sourceTitle))")
+                    Text(event.sourceTitle.isEmpty ? event.calendarTitle : String(localized: "\(event.calendarTitle)(\(event.sourceTitle))"))
                         .lineLimit(1)
                 }
             }
@@ -138,7 +138,7 @@ struct EventFormView: View {
                 .foregroundStyle(.secondary)
         } else {
             let sources = Array(Set(candidates.map(\.sourceTitle))).sorted()
-            Picker("", selection: Binding(get: { draft.calendarID }, set: { model.editor.setCalendarID($0) })) {
+            Picker(selection: Binding(get: { draft.calendarID }, set: { model.editor.setCalendarID($0) })) {
                 ForEach(sources, id: \.self) { source in
                     Section(source) {
                         ForEach(candidates.filter { $0.sourceTitle == source }) { calendar in
@@ -151,6 +151,8 @@ struct EventFormView: View {
                         }
                     }
                 }
+            } label: {
+                EmptyView()
             }
             .labelsHidden()
             .fixedSize()

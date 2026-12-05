@@ -204,8 +204,8 @@ private struct UpcomingListView: View {
 
     private func header(for date: Date) -> String {
         switch DateUtil.calendar.dateComponents([.day], from: model.today, to: date).day {
-        case 0: "今日 \(DateUtil.dayHeader(date))"
-        case 1: "明日 \(DateUtil.dayHeader(date))"
+        case 0: String(localized: "今日 \(DateUtil.dayHeader(date))")
+        case 1: String(localized: "明日 \(DateUtil.dayHeader(date))")
         default: DateUtil.dayHeader(date)
         }
     }

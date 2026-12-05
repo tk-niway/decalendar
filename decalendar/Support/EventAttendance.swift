@@ -51,11 +51,11 @@ enum AttendanceResponse: Hashable, CaseIterable {
     /// 画面に出す文言。
     var label: String {
         switch self {
-        case .accepted: "参加"
-        case .declined: "不参加"
-        case .tentative: "未定"
-        case .noReply: "未回答"
-        case .delegated: "代理を依頼"
+        case .accepted: String(localized: "参加")
+        case .declined: String(localized: "不参加")
+        case .tentative: String(localized: "未定")
+        case .noReply: String(localized: "未回答")
+        case .delegated: String(localized: "代理を依頼")
         }
     }
 }
@@ -78,7 +78,7 @@ struct EventAttendance: Hashable {
     static let none = EventAttendance(attendees: [], myResponse: nil)
 
     /// 名前が取れない参加者の表示。
-    static let nameless = "(名前なし)"
+    static let nameless = String(localized: "(名前なし)")
 
     /// 整えた後の参加者(会議室・設備を除き、主催者の重複をまとめ、並べ替えたもの)。
     let attendees: [Attendee]

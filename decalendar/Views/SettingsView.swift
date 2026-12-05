@@ -53,12 +53,12 @@ private enum SettingsPane: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .general: "一般"
-        case .appearance: "外観"
-        case .calendars: "カレンダー"
-        case .menuBar: "メニューバー"
-        case .upcoming: "今後の予定"
-        case .ai: "AI 連携"
+        case .general: String(localized: "一般")
+        case .appearance: String(localized: "外観")
+        case .calendars: String(localized: "settings.pane.calendars", defaultValue: "カレンダー", comment: "設定画面のサイドメニュー")
+        case .menuBar: String(localized: "メニューバー")
+        case .upcoming: String(localized: "今後の予定")
+        case .ai: String(localized: "AI 連携")
         }
     }
 
@@ -127,7 +127,7 @@ private struct GeneralSettingsPane: View {
         let info = Bundle.main.infoDictionary ?? [:]
         let version = info["CFBundleShortVersionString"] as? String ?? "?"
         let build = info["CFBundleVersion"] as? String ?? "?"
-        return "\(version)(\(build))"
+        return String(localized: "\(version)(\(build))")
     }
 
     private func updateLaunchAtLogin(_ enabled: Bool) {
@@ -223,7 +223,7 @@ private struct CalendarSettingsPane: View {
                     )
                     Section {
                     } footer: {
-                        Text(CalendarVisibilitySections.footer)
+                        Text(verbatim: CalendarVisibilitySections.footer)
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -269,7 +269,7 @@ private struct MenuBarSettingsPane: View {
             Section {
                 Picker("表示を始める時間", selection: $settings.menuBarLeadMinutes) {
                     ForEach(AppSettings.menuBarLeadMinutesChoices, id: \.self) { minutes in
-                        Text(minutes == 0 ? "常に表示" : "開始の \(minutes) 分前")
+                        Text(minutes == 0 ? String(localized: "常に表示") : String(localized: "開始の \(minutes) 分前"))
                             .tag(minutes)
                     }
                 }

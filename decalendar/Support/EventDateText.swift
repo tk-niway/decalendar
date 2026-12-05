@@ -8,13 +8,13 @@ enum EventDateText {
         if isAllDay {
             let days = AllDayDates.days(start: start, end: end, calendar: calendar)
             if days.first == days.last {
-                return "\(DateUtil.dayHeader(days.first)) 終日"
+                return String(localized: "\(DateUtil.dayHeader(days.first)) 終日")
             }
-            return "\(DateUtil.dayHeader(days.first))〜\(DateUtil.dayHeader(days.last)) 終日"
+            return String(localized: "\(DateUtil.dayHeader(days.first))〜\(DateUtil.dayHeader(days.last)) 終日")
         }
         if calendar.isDate(start, inSameDayAs: end) {
-            return "\(DateUtil.dayHeader(start)) \(DateUtil.time(start))〜\(DateUtil.time(end))"
+            return String(localized: "\(DateUtil.dayHeader(start)) \(DateUtil.time(start))〜\(DateUtil.time(end))")
         }
-        return "\(DateUtil.dayHeader(start)) \(DateUtil.time(start))〜\(DateUtil.dayHeader(end)) \(DateUtil.time(end))"
+        return String(localized: "\(DateUtil.dayHeader(start)) \(DateUtil.time(start))〜\(DateUtil.dayHeader(end)) \(DateUtil.time(end))")
     }
 }

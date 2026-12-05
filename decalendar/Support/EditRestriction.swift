@@ -28,8 +28,8 @@ enum EditRestriction: Hashable {
     var message: String? {
         switch self {
         case .none: nil
-        case .readOnlyCalendar: "このカレンダーの予定は変更できません"
-        case .invitation: "招待された予定は変更できません"
+        case .readOnlyCalendar: String(localized: "このカレンダーの予定は変更できません")
+        case .invitation: String(localized: "招待された予定は変更できません")
         }
     }
 }

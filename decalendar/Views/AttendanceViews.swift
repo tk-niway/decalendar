@@ -94,7 +94,7 @@ struct AttendeeSectionView: View {
             .buttonStyle(.plain)
             .onHover { isHovering = $0 }
             .accessibilityLabel("参加者 \(attendance.count) 人")
-            .accessibilityValue(isExpanded ? "開いている" : "閉じている")
+            .accessibilityValue(isExpanded ? String(localized: "開いている") : String(localized: "閉じている"))
 
             if isExpanded {
                 HeightLimitedScrollView(maxHeight: Self.maxListHeight) {
@@ -119,8 +119,8 @@ private struct AttendeeRow: View {
             Text(attendee.displayName)
                 .lineLimit(1)
                 .truncationMode(.tail)
-            if attendee.isOrganizer { tag("主催者") }
-            if attendee.isCurrentUser { tag("自分") }
+            if attendee.isOrganizer { tag(String(localized: "主催者")) }
+            if attendee.isCurrentUser { tag(String(localized: "自分")) }
             Spacer(minLength: 0)
         }
         .frame(height: AttendeeSectionView.rowHeight)
@@ -140,9 +140,9 @@ private struct AttendeeRow: View {
 
     private var accessibilityText: String {
         var parts = [attendee.displayName, attendee.response.label]
-        if attendee.isOrganizer { parts.append("主催者") }
-        if attendee.isCurrentUser { parts.append("自分") }
-        return parts.joined(separator: "、")
+        if attendee.isOrganizer { parts.append(String(localized: "主催者")) }
+        if attendee.isCurrentUser { parts.append(String(localized: "自分")) }
+        return parts.joined(separator: String(localized: "、", comment: "アクセシビリティの読み上げで項目をつなぐ区切り"))
     }
 }
 

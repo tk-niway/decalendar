@@ -132,7 +132,7 @@ final class CalendarStore: CalendarWriting, MCPCalendarSource {
                 CalendarInfo(
                     id: $0.calendarIdentifier,
                     title: $0.title,
-                    sourceTitle: $0.source?.title ?? "その他",
+                    sourceTitle: $0.source?.title ?? String(localized: "その他"),
                     color: Color(cgColor: $0.cgColor),
                     isWritable: $0.allowsContentModifications
                 )
@@ -164,6 +164,7 @@ final class CalendarStore: CalendarWriting, MCPCalendarSource {
             // 連休などで複数日にまたがる場合も、各日を祝日として扱う。
             var day = DateUtil.startOfDay(event.startDate)
             while day < event.endDate {
+                // l10n:keep(祝日名をつなぐ記号。言語で変えない)
                 result[day] = result[day].map { "\($0)・\(title)" } ?? title
                 day = DateUtil.addDays(day, 1)
             }
@@ -174,7 +175,7 @@ final class CalendarStore: CalendarWriting, MCPCalendarSource {
     /// macOS の「日本の祝日」カレンダー(英語環境では "Japanese Holidays" など)を判定する。
     static func isHolidayCalendar(_ calendar: EKCalendar) -> Bool {
         let title = calendar.title
-        if title.contains("祝日") { return true }
+        if title.contains("祝日") { return true }  // l10n:keep(祝日の判定。段階 5 で HolidayCalendarRule に移す)
         return title.localizedCaseInsensitiveContains("holiday")
             && title.localizedCaseInsensitiveContains("japan")
     }
@@ -300,9 +301,9 @@ enum CalendarWriteError: Error {
 extension CalendarWriteError: LocalizedError {
     var errorDescription: String? {
         switch self {
-        case .notAuthorized: "カレンダーへのアクセスが許可されていません"
-        case .notFound: "予定が見つかりません"
-        case .noCalendar: "カレンダーが見つかりません"
+        case .notAuthorized: String(localized: "カレンダーへのアクセスが許可されていません")
+        case .notFound: String(localized: "予定が見つかりません")
+        case .noCalendar: String(localized: "カレンダーが見つかりません")
         }
     }
 }
@@ -327,7 +328,7 @@ extension CalendarStore {
                 MCPCalendar(
                     id: $0.calendarIdentifier,
                     title: $0.title,
-                    account: $0.source?.title ?? "その他",
+                    account: $0.source?.title ?? "その他",  // l10n:keep
                     writable: $0.allowsContentModifications,
                     holiday: Self.isHolidayCalendar($0)
                 )

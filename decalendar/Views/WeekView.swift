@@ -47,7 +47,7 @@ private struct WeekDayColumn: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         DayNumber(date: date, isToday: isToday, isHoliday: holiday != nil, style: .title3, size: 30)
-                        Text("(\(DateUtil.weekdaySymbols[DateUtil.weekday(date) - 1]))")
+                        Text(verbatim: "(\(DateUtil.weekdaySymbols[DateUtil.weekday(date) - 1]))")
                             .appFont(.callout)
                             .foregroundStyle(DayStyle.color(for: date, isHoliday: holiday != nil))
                     }

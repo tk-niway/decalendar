@@ -51,7 +51,7 @@ struct MainCalendarView: View {
     }
 
     /// 年月の見出しのうち、いちばん長くなる形(週表示の、月・日が 2 桁のとき。年は 1 回しか出ない)。
-    private static let longestTitle = "2026年12月28日 〜 12月28日"
+    private static let longestTitle = "2026年12月28日 〜 12月28日"  // l10n:keep(段階 3 で言語ごとの候補にする)
 
     private func titleText(_ text: String) -> some View {
         Text(text)

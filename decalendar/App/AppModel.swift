@@ -505,7 +505,7 @@ final class AppModel {
             return true
         }
         registerHotKey(previous)
-        hotKeyError = "\(shortcut?.displayString ?? "") はほかのアプリで使われているため設定できません。"
+        hotKeyError = String(localized: "\(shortcut?.displayString ?? "") はほかのアプリで使われているため設定できません。")
         return false
     }
 
@@ -526,7 +526,7 @@ final class AppModel {
             hotKeyError = nil
             return true
         } catch {
-            hotKeyError = "\(shortcut?.displayString ?? "") はほかのアプリで使われているため設定できません。"
+            hotKeyError = String(localized: "\(shortcut?.displayString ?? "") はほかのアプリで使われているため設定できません。")
             return false
         }
     }
