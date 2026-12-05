@@ -14,19 +14,23 @@ enum InteractionMode {
 @Observable
 final class AppModel {
     let settings: AppSettings
-    let store = CalendarStore()
+    let store: CalendarStore
 
     /// 現在時刻。定期的に更新し、日付の変化や終了した予定の判定に使う。
-    private(set) var now = Date()
+    private(set) var now: Date
+
+    /// 今日の 0 時。日付が変わったとき(とタイムゾーンが変わって今日の 0 時が変わったとき)にだけ代入する。
+    /// 保存するプロパティにして、毎分の `now` の更新で、`today` だけを読む画面を描き直さないようにする。
+    private(set) var today: Date
 
     /// メインカレンダーが表示する基準日。月送り・週送りやミニカレンダーの日付クリックで変わる。
     var focusDate = Date() {
-        didSet { reloadEvents() }
+        didSet { reloadEventsIfNotSuspended() }
     }
 
     /// ミニカレンダーが表示する月(その月に含まれる日付)。
     var miniMonthDate = Date() {
-        didSet { reloadEvents() }
+        didSet { reloadEventsIfNotSuspended() }
     }
 
     /// 予定のポップオーバーに何を出しているか、フォームの入力値などを持つ(F11)。
@@ -64,13 +68,24 @@ final class AppModel {
     /// 「カレンダーで開く」の処理を待っている間 true。二重に開かないための印。
     @ObservationIgnored private var isOpeningInCalendar = false
 
-    var today: Date { DateUtil.startOfDay(now) }
+    /// `goToToday()` の間 true。基準日と月の代入ごとに読み直さず、最後に 1 回だけ読み直すため。
+    @ObservationIgnored private var suspendsReload = false
+    /// 前回の見直しで見たタイムゾーン。変わったことを見つけるために持つ。
+    @ObservationIgnored private var calendarTimeZone = DateUtil.calendar.timeZone
 
     /// 設定とウインドウ管理は差し替えられる(テストで本物の設定を書き換えず、ウインドウ管理を偽物にするため)。
     /// ウインドウ管理を渡さないときは、`start()` で本物を作る。
-    init(settings: AppSettings = AppSettings(), windowController: (any DesktopWindowControlling)? = nil) {
+    init(
+        settings: AppSettings = AppSettings(),
+        windowController: (any DesktopWindowControlling)? = nil,
+        store: CalendarStore = CalendarStore()
+    ) {
         self.settings = settings
+        self.store = store
         self.windowController = windowController
+        let current = Date()
+        now = current
+        today = DateUtil.startOfDay(current)
     }
 
     // MARK: - 起動
@@ -150,40 +165,27 @@ final class AppModel {
 
     // MARK: - 予定
 
-    /// 表示中の各画面が必要とする期間の予定を読み込み直す。
-    func reloadEvents() {
-        store.reload(range: requiredRange)
+    /// 表示中の各画面が必要とする期間の予定を読み込み直す。期間が前回と同じなら読み直さない。
+    /// `force` が true のときは、期間が同じでも読み直す(日付やタイムゾーンが変わったとき)。
+    func reloadEvents(force: Bool = false) {
+        store.reloadIfNeeded(range: requiredRange, force: force)
+    }
+
+    private func reloadEventsIfNotSuspended() {
+        guard !suspendsReload else { return }
+        reloadEvents()
     }
 
     /// 指定日に表示する予定。表示先(メイン / サブ)で非表示にしたカレンダーを除き、
     /// 終日予定を先頭、その後は開始時刻順に並べる。
     func events(on day: Date, for target: CalendarTarget) -> [CalendarEvent] {
-        let start = DateUtil.startOfDay(day)
-        let end = DateUtil.addDays(start, 1)
-        let hidden = settings.hiddenCalendarIDs(for: target)
-        return store.events
-            .filter { !hidden.contains($0.calendarID) && $0.startDate < end && $0.endDate > start }
-            .sorted { lhs, rhs in
-                if lhs.isAllDay != rhs.isAllDay { return lhs.isAllDay }
-                if lhs.startDate != rhs.startDate { return lhs.startDate < rhs.startDate }
-                return lhs.title < rhs.title
-            }
+        store.dayIndex.events(on: day, hiddenCalendarIDs: settings.hiddenCalendarIDs(for: target))
     }
 
     /// 指定日の祝日名。表示先(メイン / サブ)で非表示にした祝日カレンダーは除く。
     /// 複数の祝日カレンダーに祝日がある場合は「・」でつなぐ(同じ名前は 1 つにまとめる)。
     func holidayName(on day: Date, for target: CalendarTarget) -> String? {
-        let key = DateUtil.startOfDay(day)
-        let hidden = settings.hiddenCalendarIDs(for: target)
-        var names: [String] = []
-        for calendar in store.holidayCalendars where !hidden.contains(calendar.id) {
-            // 1 つのカレンダーの中で「・」でつないだ祝日名もあるため、分けてから重複を除く。
-            for name in store.holidays[calendar.id]?[key]?.components(separatedBy: "・") ?? []
-            where !names.contains(name) {
-                names.append(name)
-            }
-        }
-        return names.isEmpty ? nil : names.joined(separator: "・")
+        store.dayIndex.holidayName(on: day, hiddenCalendarIDs: settings.hiddenCalendarIDs(for: target))
     }
 
     /// メニューバーに表示する次の予定、または進行中の予定(F9)。なければ nil(アイコンだけを表示する)。
@@ -420,10 +422,15 @@ final class AppModel {
         miniMonthDate = now
     }
 
-    /// 日付が変わったとき、メインとミニの両方を今日に戻す。
+    /// 日付が変わったとき、メインとミニの両方を今日に戻す。読み直しは 1 回だけ行う。
+    /// スリープ中の変更通知を取りこぼしていても、日付が変わったときは必ず最新にするため、期間が同じでも読み直す。
     func goToToday() {
+        suspendsReload = true
+        defer { suspendsReload = false }
         goToTodayInMain()
         goToTodayInMini()
+        suspendsReload = false
+        reloadEvents(force: true)
     }
 
     /// メインカレンダーが今日を含む月・週を表示しているか。
@@ -592,6 +599,12 @@ final class AppModel {
                 self?.tick()
             }
         })
+        // タイムゾーンが変わったら、日付と、日ごとの予定を新しいタイムゾーンで作り直す。
+        tasks.append(Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: .NSSystemTimeZoneDidChange) {
+                self?.tick()
+            }
+        })
         // 終了した予定を一覧から外し、メニューバーの残り時間を進めるため、毎分 0 秒に現在時刻を更新する。
         tasks.append(Task { [weak self] in
             while !Task.isCancelled {
@@ -614,13 +627,23 @@ final class AppModel {
         })
     }
 
-    private func tick() {
-        let previousDay = today
-        now = Date()
+    /// 現在時刻を更新し、日付やタイムゾーンが変わっていれば、それに合わせて読み直す。
+    /// `date` はテストから時刻を渡すためのもの。
+    func tick(at date: Date = Date()) {
+        // 前回の今日を、今のタイムゾーンで数え直す(タイムゾーンだけが変わったときに、今日へ戻さないため)。
+        let previousDay = DateUtil.startOfDay(now)
+        now = date
+        let newToday = DateUtil.startOfDay(date)
+        if today != newToday { today = newToday }
+        let zone = DateUtil.calendar.timeZone
+        let zoneChanged = zone != calendarTimeZone
+        calendarTimeZone = zone
         store.refreshAuthorization()
         retryMCPIfNeeded()
-        if today != previousDay {
-            goToToday()  // didSet で予定も読み込み直す
+        if newToday != previousDay {
+            goToToday()  // 読み直しは 1 回
+        } else if zoneChanged {
+            reloadEvents(force: true)  // 索引と祝日を、新しいタイムゾーンで作り直す
         }
     }
 }

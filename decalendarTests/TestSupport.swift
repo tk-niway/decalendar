@@ -258,3 +258,37 @@ final class FakeWindowController: DesktopWindowControlling {
         restoreFormKeyCount += 1
     }
 }
+
+/// `ChangeNotificationGate` の待ちの偽物。呼ばれた時間を記録し、終わらせるのはテストが決める。実際の時間は待たない。
+final class ManualSleeper {
+    /// `sleep` に渡された時間(呼ばれた順)。
+    private(set) var durations: [Duration] = []
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    /// まだ終わっていない待ちの数。
+    var pendingCount: Int { waiters.count }
+
+    func sleep(_ duration: Duration) async throws {
+        durations.append(duration)
+        await withCheckedContinuation { waiters.append($0) }
+    }
+
+    /// 最も古い待ちを終わらせる。
+    func finishOldest() {
+        guard !waiters.isEmpty else { return }
+        waiters.removeFirst().resume()
+    }
+
+    /// 最も新しい待ちを終わらせる。
+    func finishNewest() {
+        guard let waiter = waiters.popLast() else { return }
+        waiter.resume()
+    }
+}
+
+/// 手で進める時刻(秒)。
+final class ManualClock {
+    var seconds: TimeInterval = 100
+
+    func now() -> TimeInterval { seconds }
+}
