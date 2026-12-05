@@ -31,6 +31,7 @@ struct RootView: View {
         .animation(.easeOut(duration: 0.18), value: model.isPeeking)
         .environment(\.fontScale, model.settings.fontScale)
         .environment(\.panelOpacity, model.settings.backgroundOpacity)
+        .environment(\.locale, AppLanguage.current.screenLocale)
         // キーボードのフォーカス枠を出さない。
         .focusEffectDisabled()
         // 中身がウインドウより大きくなっても、ウインドウの大きさを超えて配置しない。

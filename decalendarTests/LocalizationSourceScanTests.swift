@@ -13,7 +13,6 @@ struct LocalizationSourceScanTests {
     static let excludedFiles: Set<String> = [
         "decalendar/Support/DateStyle.swift",
         "decalendar/Support/HolidayCalendarRule.swift",
-        "decalendar/Support/DateUtil.swift",
     ]
 
     /// 走査しないフォルダ(AI 連携。段階 7 で走査に加える)。
@@ -58,7 +57,6 @@ struct LocalizationSourceScanTests {
     /// 同じ日本語を同じ訳でよいと確かめたキー。
     static let reviewedSharedKeys: Set<String> = [
         "%@ はほかのアプリで使われているため設定できません。",
-        "%@〜%@",
         "この予定のみ",
         "これ以降すべて",
         "その他",

@@ -47,8 +47,9 @@ private struct WeekDayColumn: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         DayNumber(date: date, isToday: isToday, isHoliday: holiday != nil, style: .title3, size: 30)
-                        Text(verbatim: "(\(DateUtil.weekdaySymbols[DateUtil.weekday(date) - 1]))")
+                        Text(verbatim: DateUtil.weekColumnWeekday(date))
                             .appFont(.callout)
+                            .lineLimit(1)
                             .foregroundStyle(DayStyle.color(for: date, isHoliday: holiday != nil))
                     }
                     Text(holiday ?? " ")
@@ -120,7 +121,7 @@ private struct TimedEventRow: View {
                     .frame(width: 3)
             }
             VStack(alignment: .leading, spacing: 1) {
-                Text("\(DateUtil.time(event.startDate))〜\(DateUtil.time(event.endDate))")
+                Text(verbatim: DateUtil.timeRange(event.startDate, event.endDate))
                     .appFont(.caption)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)

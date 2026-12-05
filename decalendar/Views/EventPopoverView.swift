@@ -28,7 +28,7 @@ struct EventPopoverView: View {
         // キーでないポップオーバーでも、詳細のボタンが 1 回のクリックで反応するようにする。
         .allowsWindowActivationEvents(true)
         // カレンダー本体の表示設定の影響を受けないよう、設定の倍率は渡さない。
-        .environment(\.locale, Locale(identifier: "ja_JP"))  // l10n:keep(段階 3 で表示の言語にする)
+        .environment(\.locale, AppLanguage.current.screenLocale)
     }
 }
 

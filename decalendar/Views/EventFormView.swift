@@ -67,8 +67,8 @@ struct EventFormView: View {
                 }
             }
         }
-        // 日付と時刻の欄は、日本語・24 時間表記で出す。
-        .environment(\.locale, Self.locale)
+        // 日付と時刻の欄は、表示の言語・24 時間表記で出す。
+        .environment(\.locale, AppLanguage.current.screenLocale)
         .environment(\.calendar, DateUtil.calendar)
         .onChange(of: model.newEventCalendarCandidates.map(\.id), initial: true) {
             model.reconcileNewEventCalendar()
@@ -80,8 +80,13 @@ struct EventFormView: View {
         }
     }
 
-    /// 日本語で、時刻を 24 時間表記にするロケール(システム設定が 12 時間表記でも変わらない)。
-    private static let locale = Locale(identifier: "ja_JP@hours=h23")
+    /// 左の見出し(開始、終了、カレンダー)の幅。英語は語が長いので広げる。
+    private static var labelWidth: CGFloat {
+        switch AppLanguage.current {
+        case .en: 72
+        default: 56
+        }
+    }
 
     // MARK: - 開始・終了
 
@@ -94,7 +99,7 @@ struct EventFormView: View {
     ) -> some View {
         HStack(spacing: 8) {
             Text(label)
-                .frame(width: 56, alignment: .leading)
+                .frame(width: Self.labelWidth, alignment: .leading)
             DatePicker(selection: Binding(get: { value }, set: setDay), displayedComponents: .date) { EmptyView() }
                 .labelsHidden()
                 .datePickerStyle(.field)
@@ -113,7 +118,7 @@ struct EventFormView: View {
     private func calendarRow(draft: EventDraft) -> some View {
         HStack(spacing: 8) {
             Text("カレンダー")
-                .frame(width: 56, alignment: .leading)
+                .frame(width: Self.labelWidth, alignment: .leading)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             switch form.mode {
