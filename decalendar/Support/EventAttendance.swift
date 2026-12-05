@@ -109,7 +109,8 @@ struct EventAttendance: Hashable {
     static func make(
         attendees: [ParticipantSnapshot],
         organizer: ParticipantSnapshot?,
-        organizerIsCurrentUser: Bool?
+        organizerIsCurrentUser: Bool?,
+        collationLocale: Locale = AppLanguage.current.collationLocale
     ) -> EventAttendance {
         let isInvitation = EditRestriction.isInvitation(
             hasAttendees: !attendees.isEmpty,
@@ -150,7 +151,6 @@ struct EventAttendance: Hashable {
             rows.append(Row(snapshot: extraOrganizer, response: response, isOrganizer: true, order: 0))
         }
 
-        let ja = Locale(identifier: "ja_JP")
         func rank(_ row: Row) -> Int { row.isOrganizer ? 0 : row.snapshot.isCurrentUser ? 1 : 2 }
         let sorted = rows.sorted { a, b in
             let ra = rank(a), rb = rank(b)
@@ -159,7 +159,7 @@ struct EventAttendance: Hashable {
                 let na = displayName(of: a.snapshot), nb = displayName(of: b.snapshot)
                 let aNameless = na == nameless, bNameless = nb == nameless
                 if aNameless != bNameless { return bNameless }
-                let order = na.compare(nb, options: [], range: nil, locale: ja)
+                let order = na.compare(nb, options: [], range: nil, locale: collationLocale)
                 if order != .orderedSame { return order == .orderedAscending }
             }
             return a.order < b.order

@@ -70,7 +70,7 @@ struct CalendarVisibilitySections: View {
     private var sections: [(source: String, calendars: [CalendarInfo])] {
         let normal = Dictionary(grouping: calendars, by: \.sourceTitle)
         let holiday = Dictionary(grouping: holidayCalendars, by: \.sourceTitle)
-        let sources = Set(normal.keys).union(holiday.keys).sorted()
+        let sources = Set(normal.keys).union(holiday.keys).sorted { AppLanguage.listPrecedes($0, $1) }
         return sources.map { ($0, (normal[$0] ?? []) + (holiday[$0] ?? [])) }
     }
 

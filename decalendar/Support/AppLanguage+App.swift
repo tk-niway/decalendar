@@ -30,6 +30,23 @@ extension AppLanguage {
     }
 }
 
+extension AppLanguage {
+    /// カレンダーの一覧とアカウントの並び。日本語は今と同じ(`String` の `<`)、
+    /// ほかの言語は、その言語の辞書順(`compare` の locale)。
+    static func listPrecedes(_ lhs: String, _ rhs: String, language: AppLanguage = .current) -> Bool {
+        guard language != .ja else { return lhs < rhs }
+        return lhs.compare(rhs, options: [], range: nil, locale: language.collationLocale) == .orderedAscending
+    }
+
+    /// カレンダーの一覧の並び(アカウント → 名前)。
+    static func calendarListPrecedes(
+        _ lhs: (source: String, title: String), _ rhs: (source: String, title: String), language: AppLanguage = .current
+    ) -> Bool {
+        if lhs.source != rhs.source { return listPrecedes(lhs.source, rhs.source, language: language) }
+        return listPrecedes(lhs.title, rhs.title, language: language)
+    }
+}
+
 /// 設定画面の「言語」の値。
 enum LanguageSetting: Hashable, CaseIterable {
     /// システムと同じ(`AppleLanguages` を持たない)。

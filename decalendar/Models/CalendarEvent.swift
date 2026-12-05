@@ -78,7 +78,7 @@ struct CalendarEvent: Identifiable, Hashable {
         self.attendance = attendance
     }
 
-    init(_ event: EKEvent) {
+    init(_ event: EKEvent, collationLocale: Locale = AppLanguage.current.collationLocale) {
         // 繰り返し予定は同じ識別子を共有するので、開始日時を加えて区別する。
         id = "\(event.calendarItemIdentifier)-\(event.startDate.timeIntervalSince1970)"
         let trimmed = event.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -110,7 +110,8 @@ struct CalendarEvent: Identifiable, Hashable {
         attendance = EventAttendance.make(
             attendees: (event.attendees ?? []).map { ParticipantSnapshot($0) },
             organizer: event.organizer.map { ParticipantSnapshot($0) },
-            organizerIsCurrentUser: event.organizer?.isCurrentUser
+            organizerIsCurrentUser: event.organizer?.isCurrentUser,
+            collationLocale: collationLocale
         )
     }
 

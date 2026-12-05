@@ -137,7 +137,7 @@ final class CalendarStore: CalendarWriting, MCPCalendarSource {
                     isWritable: $0.allowsContentModifications
                 )
             }
-            .sorted { ($0.sourceTitle, $0.title) < ($1.sourceTitle, $1.title) }
+            .sorted { AppLanguage.calendarListPrecedes(($0.sourceTitle, $0.title), ($1.sourceTitle, $1.title)) }
     }
 
     private func reloadLastRange() {
@@ -348,8 +348,11 @@ extension CalendarStore {
         } else {
             calendars = eventStore.calendars(for: .event)
         }
-        return fetchEvents(in: DateInterval(start: start, end: max(end, start)), calendars: calendars).map { CalendarEvent($0) }
+        return fetchEvents(in: DateInterval(start: start, end: max(end, start)), calendars: calendars).map { CalendarEvent($0, collationLocale: Self.aiCollationLocale) }
     }
+
+    /// AI に返す参加者の並びは、画面の言語によらず今までと同じ(日本語の辞書順)。
+    private static let aiCollationLocale = Locale(identifier: "ja_JP")
 
     /// ID で予定を探す。繰り返しの予定を `e.` で引いたとき、繰り返しでなくなった予定を `r.` で引いたときは nil。
     func mcpEvent(id: MCPEventID) -> CalendarEvent? {
@@ -358,7 +361,7 @@ extension CalendarStore {
         let isRecurring = item.hasRecurrenceRules || item.isDetached
         switch id {
         case .single:
-            return isRecurring ? nil : CalendarEvent(item)
+            return isRecurring ? nil : CalendarEvent(item, collationLocale: Self.aiCollationLocale)
         case .occurrence(let itemID, let occurrenceDate):
             guard isRecurring else { return nil }
             let range = EventSearchRange.forOccurrence(
@@ -367,18 +370,18 @@ extension CalendarStore {
             // 同じ予定の回だけを CalendarEvent にする(前後 1 年の全予定を変換しない)。
             let candidates = fetchEvents(in: range, calendars: [item.calendar])
                 .filter { $0.calendarItemIdentifier == itemID }
-                .map { CalendarEvent($0) }
+                .map { CalendarEvent($0, collationLocale: Self.aiCollationLocale) }
             return MCPOccurrenceMatch.pick(candidates: candidates, itemID: itemID, occurrenceDate: occurrenceDate)
         }
     }
 
     /// 作成して、保存した予定を返す(読み込み直しの前の `EKEvent` から作る)。
     func createEventForMCP(_ values: EventValues, calendarID: String) throws -> CalendarEvent {
-        CalendarEvent(try saveNewEvent(values, calendarID: calendarID))
+        CalendarEvent(try saveNewEvent(values, calendarID: calendarID), collationLocale: Self.aiCollationLocale)
     }
 
     /// 変更して、保存した予定を返す。「これ以降すべて」で EventKit が繰り返しを分けても、保存した値から新しい ID を作れる。
     func updateEventForMCP(_ ref: EventRef, with values: EventValues, span: EventSpan) throws -> CalendarEvent {
-        CalendarEvent(try saveUpdatedEvent(ref, with: values, span: span))
+        CalendarEvent(try saveUpdatedEvent(ref, with: values, span: span), collationLocale: Self.aiCollationLocale)
     }
 }

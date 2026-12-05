@@ -142,7 +142,7 @@ struct EventFormView: View {
             Text("なし")
                 .foregroundStyle(.secondary)
         } else {
-            let sources = Array(Set(candidates.map(\.sourceTitle))).sorted()
+            let sources = Array(Set(candidates.map(\.sourceTitle))).sorted { AppLanguage.listPrecedes($0, $1) }
             Picker(selection: Binding(get: { draft.calendarID }, set: { model.editor.setCalendarID($0) })) {
                 ForEach(sources, id: \.self) { source in
                     Section(source) {
