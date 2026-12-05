@@ -183,9 +183,15 @@ struct ConfirmationBar: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(message)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 8) {
-                Spacer(minLength: 0)
-                buttons
+            // 幅が足りないとき(英語など)は、ボタンを縦に並べる。
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    Spacer(minLength: 0)
+                    buttons
+                }
+                VStack(alignment: .trailing, spacing: 6) {
+                    buttons
+                }
             }
         }
     }

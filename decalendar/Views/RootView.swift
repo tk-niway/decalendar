@@ -176,6 +176,7 @@ private struct PeekTitleBar: View {
 
             Text(hint)
                 .font(.system(size: 11))
+                .lineLimit(1)
                 .foregroundStyle(.secondary)
                 .allowsHitTesting(false)
 

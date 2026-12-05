@@ -162,6 +162,8 @@ private struct UpcomingListView: View {
                         Text(header(for: section.date))
                             .appFont(.subheadline, weight: .semibold)
                             .foregroundStyle(DayStyle.color(for: section.date, isHoliday: section.holiday != nil))
+                            .lineLimit(1)
+                            .layoutPriority(1)
                         if let holiday = section.holiday {
                             Text(holiday)
                                 .appFont(.caption)
