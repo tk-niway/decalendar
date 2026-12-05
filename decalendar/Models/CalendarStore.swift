@@ -158,12 +158,18 @@ final class CalendarStore: CalendarWriting, MCPCalendarSource {
     }
 
     private func makeHolidays(_ events: [EKEvent]) -> [Date: String] {
+        Self.makeHolidays(events.map { (title: $0.title, start: $0.startDate, end: $0.endDate) })
+    }
+
+    /// 祝日カレンダーの予定から、日付ごとの祝日名を作る。EventKit に依存しない(テストのため)。
+    /// 出勤日の予定(`春节（班）` など)は、祝日ではないので飛ばす。
+    static func makeHolidays(_ items: [(title: String?, start: Date, end: Date)]) -> [Date: String] {
         var result: [Date: String] = [:]
-        for event in events {
-            guard let title = event.title, !title.isEmpty else { continue }
+        for item in items {
+            guard let title = item.title, !title.isEmpty, !HolidayCalendarRule.isWorkday(title: title) else { continue }
             // 連休などで複数日にまたがる場合も、各日を祝日として扱う。
-            var day = DateUtil.startOfDay(event.startDate)
-            while day < event.endDate {
+            var day = DateUtil.startOfDay(item.start)
+            while day < item.end {
                 // l10n:keep(祝日名をつなぐ記号。言語で変えない)
                 result[day] = result[day].map { "\($0)・\(title)" } ?? title
                 day = DateUtil.addDays(day, 1)
@@ -172,12 +178,9 @@ final class CalendarStore: CalendarWriting, MCPCalendarSource {
         return result
     }
 
-    /// macOS の「日本の祝日」カレンダー(英語環境では "Japanese Holidays" など)を判定する。
+    /// 祝日カレンダーか。日本の祝日カレンダーに加えて、各国の祝日カレンダー(書き込めないもの)も対象にする。
     static func isHolidayCalendar(_ calendar: EKCalendar) -> Bool {
-        let title = calendar.title
-        if title.contains("祝日") { return true }  // l10n:keep(祝日の判定。段階 5 で HolidayCalendarRule に移す)
-        return title.localizedCaseInsensitiveContains("holiday")
-            && title.localizedCaseInsensitiveContains("japan")
+        HolidayCalendarRule.isHolidayCalendar(title: calendar.title, isWritable: calendar.allowsContentModifications)
     }
 
     // MARK: - 書き込み
