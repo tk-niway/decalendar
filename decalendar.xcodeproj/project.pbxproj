@@ -222,6 +222,9 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				ja,
+				en,
+				"zh-Hans",
+				"zh-Hant",
 				Base,
 			);
 			mainGroup = DC0000000000000000000004;
@@ -348,6 +351,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				DEVELOPMENT_LANGUAGE = en;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = decalendar;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
@@ -383,6 +387,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				DEVELOPMENT_LANGUAGE = en;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = decalendar;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
