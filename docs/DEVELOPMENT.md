@@ -17,7 +17,7 @@ For what the app does and how to use it, see the [README](../README.md).
   | [EventSource](https://github.com/mattt/eventsource) | Dependency of the MCP Swift SDK | MIT |
 
 - The app target `decalendar` bundles the AI integration helper `decalendar-mcp` (a command line tool). The code shared with the app is in `MCPShared/`.
-- For the release procedure, see [RELEASING.md](RELEASING.md) (written in Japanese).
+- Releases are built, signed, notarized, and published by GitHub Actions ([.github/workflows/release.yml](../.github/workflows/release.yml)) when a version tag such as `v1.2.3` is pushed.
 
 ## Testing
 

@@ -3,8 +3,6 @@
 #
 # verify: タグが main の first-parent 上のコミットに付いているか、テストが通るかを、権限と Secrets なしで確かめる。
 # release: verify が通ったときだけ、Environment「release」の Secrets で署名・公証して公開する。
-#
-# 必要な Secrets / Variables は docs/RELEASING.md を参照。
 name: Release
 
 on:
