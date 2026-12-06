@@ -11,6 +11,12 @@ enum WindowPlacement {
         let visibleFrame: CGRect
     }
 
+    /// 保存した配置の UserDefaults のキー。
+    enum DefaultsKeys {
+        static let frame = "windowFrame"
+        static let displayID = "windowDisplayID"
+    }
+
     /// 帯の高さ(タイトルバー 36pt + 外側の余白 16pt)。
     static let dragBandHeight: CGFloat = 52
     /// 左右に残す帯の幅。
@@ -86,7 +92,7 @@ enum WindowPlacement {
     static func constrainedForDrag(
         _ frame: CGRect, from current: CGRect, isResize: Bool, screens: [Screen], minimumSize: CGSize
     ) -> CGRect {
-        guard let base = baseScreen(for: isResize ? current : frame, in: screens) else { return frame }
+        guard let base = screen(for: isResize ? current : frame, in: screens) else { return frame }
         let visible = base.visibleFrame
         let band = minimumVisibleBandWidth
 
@@ -123,7 +129,7 @@ enum WindowPlacement {
     }
 
     /// 枠との重なりがいちばん大きいモニター。どれとも重ならなければ先頭。
-    private static func baseScreen(for frame: CGRect, in screens: [Screen]) -> Screen? {
+    static func screen(for frame: CGRect, in screens: [Screen]) -> Screen? {
         var best: (screen: Screen, area: CGFloat)?
         for screen in screens {
             let overlap = screen.frame.intersection(frame)

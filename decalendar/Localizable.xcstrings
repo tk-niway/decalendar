@@ -141,6 +141,34 @@
         }
       }
     },
+    "%@ で最前面に出すと、いつでも動かせます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press %@ to bring it to the front and move it anytime."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ で最前面に出すと、いつでも動かせます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按 %@ 置顶显示后，随时可以移动。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按 %@ 置頂顯示後，隨時可以移動。"
+          }
+        }
+      }
+    },
     "%@ と decalendar-mcp の版が合いません。AI クライアントを再起動してください" : {
       "localizations" : {
         "en" : {
@@ -617,6 +645,34 @@
         }
       }
     },
+    "%@ を押すと、カレンダーが最前面に出て、操作できるようになります。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press %@ to bring the calendar to the front so you can work with it."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を押すと、カレンダーが最前面に出て、操作できるようになります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按 %@ 即可将日历置顶显示，并进行操作。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按 %@ 即可將行事曆置頂顯示，並進行操作。"
+          }
+        }
+      }
+    },
     "%@ を指定してください" : {
       "localizations" : {
         "en" : {
@@ -809,6 +865,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在%2$@中顯示%1$@"
+          }
+        }
+      }
+    },
+    "%lld / 4" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld / 4"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld / 4"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld / 4"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld / 4"
           }
         }
       }
@@ -1908,6 +1992,34 @@
         }
       }
     },
+    "できました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All Set"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "できました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成了"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成了"
+          }
+        }
+      }
+    },
     "どのアプリからでも、このキーで最前面に表示します。" : {
       "localizations" : {
         "en" : {
@@ -2016,6 +2128,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚未啟動"
+          }
+        }
+      }
+    },
+    "もう一度見るには、メニューバーの「使い方…」を選びます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To see this guide again, choose “How to Use…” in the menu bar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一度見るには、メニューバーの「使い方…」を選びます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "若要再次查看，请在菜单栏中选择“使用方法…”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "若要再次查看，請在選單列中選擇「使用方法…」。"
           }
         }
       }
@@ -2412,6 +2552,62 @@
         }
       }
     },
+    "カレンダーを壁紙に固定しました。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The calendar is pinned to the wallpaper."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カレンダーを壁紙に固定しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日历已固定到墙纸。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行事曆已固定到背景圖片。"
+          }
+        }
+      }
+    },
+    "カレンダーを最前面に出す" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring the Calendar to Front"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カレンダーを最前面に出す"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将日历置顶显示"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將行事曆置頂顯示"
+          }
+        }
+      }
+    },
     "カレンダーを開けませんでした" : {
       "localizations" : {
         "en" : {
@@ -2664,6 +2860,34 @@
         }
       }
     },
+    "スキップ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スキップ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳过"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "略過"
+          }
+        }
+      }
+    },
     "タイトル" : {
       "localizations" : {
         "en" : {
@@ -2804,6 +3028,34 @@
         }
       }
     },
+    "ピンのボタンを押すと、この配置のまま壁紙に戻ります。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click the pin button to go back to the wallpaper with this layout."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ピンのボタンを押すと、この配置のまま壁紙に戻ります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按图钉按钮，即可保留此布局并返回墙纸。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下圖釘按鈕，即可保留此配置並返回背景圖片。"
+          }
+        }
+      }
+    },
     "プラグイン → MCP → 追加 → STDIO に貼ります。" : {
       "localizations" : {
         "en" : {
@@ -2916,6 +3168,62 @@
         }
       }
     },
+    "メニューバーの decalendar のアイコンから「最前面に表示」を選ぶと、カレンダーが最前面に出て、操作できるようになります。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click the decalendar icon in the menu bar and choose “Bring to Front” to bring the calendar to the front so you can work with it."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メニューバーの decalendar のアイコンから「最前面に表示」を選ぶと、カレンダーが最前面に出て、操作できるようになります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按菜单栏中的 decalendar 图标并选择“置顶显示”，即可将日历置顶显示，并进行操作。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下選單列中的 decalendar 圖像並選擇「置頂顯示」，即可將行事曆置頂顯示，並進行操作。"
+          }
+        }
+      }
+    },
+    "メニューバーの「最前面に表示」で、いつでも動かせます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose “Bring to Front” in the menu bar to move it anytime."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メニューバーの「最前面に表示」で、いつでも動かせます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在菜单栏中选择“置顶显示”后，随时可以移动。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在選單列中選擇「置頂顯示」後，隨時可以移動。"
+          }
+        }
+      }
+    },
     "メモ" : {
       "localizations" : {
         "en" : {
@@ -3024,6 +3332,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "一般"
+          }
+        }
+      }
+    },
+    "上の帯(タイトルバー)をドラッグすると、動かせます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag the bar at the top (the title bar) to move it."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上の帯(タイトルバー)をドラッグすると、動かせます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖移顶部的横条（标题栏）即可移动。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖移頂部的橫條（標題列）即可移動。"
           }
         }
       }
@@ -3756,6 +4092,62 @@
         }
       }
     },
+    "使い方…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How to Use…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使い方…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用方法…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用方法…"
+          }
+        }
+      }
+    },
+    "使い方の案内" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usage Guide"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使い方の案内"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用指南"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用指南"
+          }
+        }
+      }
+    },
     "保存" : {
       "localizations" : {
         "en" : {
@@ -4092,6 +4484,34 @@
         }
       }
     },
+    "動かす" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "動かす"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移動"
+          }
+        }
+      }
+    },
     "参加" : {
       "localizations" : {
         "en" : {
@@ -4184,6 +4604,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "地點"
+          }
+        }
+      }
+    },
+    "壁紙に固定する" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pin to Wallpaper"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "壁紙に固定する"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定到墙纸"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定到背景圖片"
           }
         }
       }
@@ -4324,6 +4772,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "外觀"
+          }
+        }
+      }
+    },
+    "大きさを変える" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resize"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大きさを変える"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调整大小"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "調整大小"
           }
         }
       }
@@ -5108,6 +5584,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "假日只切換日期顏色和名稱。"
+          }
+        }
+      }
+    },
+    "端か隅をドラッグすると、大きさを変えられます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag an edge or a corner to resize."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "端か隅をドラッグすると、大きさを変えられます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖移边缘或角落即可调整大小。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖移邊緣或角落即可調整大小。"
           }
         }
       }
@@ -5936,6 +6440,34 @@
         }
       }
     },
+    "配置は元に戻りました。変えた配置のまま戻すには、ピンのボタンを押します。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The layout was restored. To keep your changes when going back, click the pin button."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置は元に戻りました。変えた配置のまま戻すには、ピンのボタンを押します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "布局已恢复。若要保留更改后的布局返回，请点按图钉按钮。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置已恢復。若要保留更改後的配置返回，請按一下圖釘按鈕。"
+          }
+        }
+      }
+    },
     "閉じている" : {
       "localizations" : {
         "en" : {
@@ -5960,6 +6492,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已收合"
+          }
+        }
+      }
+    },
+    "閉じる" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "閉じる"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉"
           }
         }
       }

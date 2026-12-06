@@ -44,6 +44,10 @@ struct MenuBarContent: View {
         }
         .keyboardShortcut(",")
 
+        Button(UsageGuideText.menuTitle) {
+            model.startUsageGuide()
+        }
+
         Button("decalendar について") {
             NSApp.activate()
             NSApp.orderFrontStandardAboutPanel(nil)

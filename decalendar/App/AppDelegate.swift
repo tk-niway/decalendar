@@ -1,6 +1,9 @@
 import AppKit
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    // model は updater より先に宣言する。Swift は格納プロパティの初期値を宣言の順に作る。
+    // 設定の初めての読み込み(AppModel の中の AppSettings)で、Sparkle がまだ書いていない状態を見て、
+    // 以前の版を使っていた人かどうかを判定するため。
     let model = AppModel()
     let updater = AppUpdater()
 

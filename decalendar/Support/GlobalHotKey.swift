@@ -1,9 +1,17 @@
 import AppKit
 import Carbon.HIToolbox
 
+/// ホットキーの登録。テストでは、登録の成功・失敗を作れる偽物に差し替える。
+protocol HotKeyRegistering: AnyObject {
+    var onPress: (() -> Void)? { get set }
+    /// キーの組み合わせを登録する。nil を渡すと登録を解除する。
+    func register(_ shortcut: HotKeyShortcut?) throws(GlobalHotKey.RegistrationError)
+    func unregister()
+}
+
 /// グローバルホットキー。どのアプリが前面にあっても、登録したキーの組み合わせで onPress を呼ぶ。
 /// Carbon の RegisterEventHotKey を使うため、アクセシビリティの権限は不要。
-final class GlobalHotKey {
+final class GlobalHotKey: HotKeyRegistering {
     enum RegistrationError: Error {
         /// ほかのアプリなどが同じキーの組み合わせをすでに使っている。
         case alreadyInUse

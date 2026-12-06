@@ -75,9 +75,10 @@ gh attestation verify decalendar-<version>.dmg -R tk-niway/decalendar --signer-w
 - **See your events on the wallpaper.** The calendar sits just above your wallpaper and behind every app window. You can switch between month and week view, and move between months and weeks, with the buttons on the calendar.
 - **Bring it to the front.** Press ⌥⇧Space, the default hotkey (or choose "Bring to Front" in the menu bar menu), to put the calendar in front of your windows. Press ⌥⇧Space or Esc to send it back to the wallpaper (if event details or a form are open, Esc closes them first). Clicking another app or the desktop also sends it back. You can change the hotkey in Settings → General.
 - **Create and edit events.** With the calendar in front, click an event to see its details and edit or delete it. To create one, double-click an empty spot in a day, press ⌘N, or click the "+" button in the title bar.
-- **Move and resize it.** With the calendar in front, drag the title bar to move it and drag an edge or corner to resize it. Choose "Keep Layout and Back to Wallpaper" to keep the new position and size when it goes back to the wallpaper. This is the round button with a pin, in your system accent color, that appears next to the red close button only after you change the position or size.
+- **Move and resize it.** With the calendar in front, drag the title bar to move it and drag an edge or corner to resize it. Choose "Keep Layout and Back to Wallpaper" to keep the new position and size when it goes back to the wallpaper. This is the round button with a pin, in your system accent color, that appears to the right of the app name only after you change the position or size.
 - **Check your next event.** The menu bar shows your next event. Open the menu and choose "Join Meeting (event name)" to join its Zoom, Google Meet, Teams, or Webex meeting. You can choose what the menu bar shows in Settings → Menu Bar.
 - **Open Settings** from the menu bar menu or with ⌘, to choose which calendars to show, change the appearance, and more.
+- **See how to use it.** The first time you launch decalendar, a short guide shows how to bring the calendar to the front and set its position and size. To see it again, choose "How to Use…" in the menu bar menu.
 
 <p align="center">
   <img src="docs/images/menubar.png" width="315" alt="The menu bar showing the next event: Lunch in 45 min">
@@ -152,7 +153,7 @@ That is on purpose. While the calendar is on the wallpaper, clicks pass through 
 <details>
 <summary>How do I change the position or size of the calendar?</summary>
 
-Bring the calendar to the front, then drag the title bar to move it and drag an edge or corner to resize it. Choose "Keep Layout and Back to Wallpaper" to keep the new layout on the wallpaper. It is the round button with a pin, in your system accent color, next to the red close button, and it appears only after you change the position or size. If you go back some other way, such as pressing Esc, the calendar returns to its previous layout.
+Bring the calendar to the front, then drag the title bar to move it and drag an edge or corner to resize it. Choose "Keep Layout and Back to Wallpaper" to keep the new layout on the wallpaper. It is the round button with a pin, in your system accent color, to the right of the app name, and it appears only after you change the position or size. If you go back some other way, such as pressing Esc, the calendar returns to its previous layout.
 
 </details>
 

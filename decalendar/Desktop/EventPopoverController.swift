@@ -25,6 +25,10 @@ final class EventPopoverController: NSObject, NSPopoverDelegate {
     private var reopenedKind: Kind?
     /// 最後に設定した位置の基準の矩形(ビューの座標)。
     private var lastRect: NSRect?
+    /// ポップオーバーのウインドウの枠が変わったとき(表示、移動、大きさの変化、閉じた)。閉じたら nil。
+    var onWindowFrameChange: ((CGRect?) -> Void)?
+    /// ポップオーバーのウインドウの移動・大きさの変化を受ける通知の登録。
+    private var frameObservers: [NSObjectProtocol] = []
 
     init(model: AppModel, positioningView: NSView) {
         self.model = model
@@ -120,10 +124,33 @@ final class EventPopoverController: NSObject, NSPopoverDelegate {
         let below: NSRectEdge = view.isFlipped ? .maxY : .minY
         popover.show(relativeTo: rect, of: view, preferredEdge: newKind.anchor == .plusButton ? below : .maxX)
 
+        observeFrame(of: popover)
+
         if newKind.isForm {
             // フォームは、ポップオーバーのウインドウをキーにして、入力できるようにする。
             popover.contentViewController?.view.window?.makeKey()
         }
+    }
+
+    /// ポップオーバーのウインドウの枠を知らせる。表示した時と、移動・大きさの変化のたびに呼ぶ。
+    private func observeFrame(of popover: NSPopover) {
+        stopObservingFrame()
+        guard let popoverWindow = popover.contentViewController?.view.window else { return }
+        let center = NotificationCenter.default
+        let report: (Notification) -> Void = { [weak self, weak popoverWindow] _ in
+            guard let self, let popoverWindow, self.popover?.contentViewController?.view.window === popoverWindow else { return }
+            onWindowFrameChange?(popoverWindow.frame)
+        }
+        frameObservers = [
+            center.addObserver(forName: NSWindow.didMoveNotification, object: popoverWindow, queue: .main, using: report),
+            center.addObserver(forName: NSWindow.didResizeNotification, object: popoverWindow, queue: .main, using: report),
+        ]
+        onWindowFrameChange?(popoverWindow.frame)
+    }
+
+    private func stopObservingFrame() {
+        frameObservers.forEach { NotificationCenter.default.removeObserver($0) }
+        frameObservers = []
     }
 
     /// ポップオーバーの中身。SwiftUI の中身の理想の大きさを `preferredContentSize` にして、ポップオーバーの大きさをぴったり合わせる。
@@ -141,6 +168,8 @@ final class EventPopoverController: NSObject, NSPopoverDelegate {
             popover = nil
             kind = nil
             lastRect = nil
+            stopObservingFrame()
+            onWindowFrameChange?(nil)
         }
         if target === closingPopover { return }
         if closeNow {
@@ -206,10 +235,19 @@ final class EventPopoverController: NSObject, NSPopoverDelegate {
         return !Self.viewRect(from: global, in: view).contains(point)
     }
 
+    /// 表示の動きが終わったとき。最終的な枠を知らせる。
+    func popoverDidShow(_ notification: Notification) {
+        guard let shown = notification.object as? NSPopover, shown === popover, closingPopover !== shown,
+              let popoverWindow = shown.contentViewController?.view.window else { return }
+        onWindowFrameChange?(popoverWindow.frame)
+    }
+
     /// 利用者が閉じたとき。閉じる動きが終わるのを待たずに状態を閉じる(続くクリックの表示の要求が新しいポップオーバーで出るように)。
     func popoverWillClose(_ notification: Notification) {
         guard let closing = notification.object as? NSPopover, closing === popover else { return }
         closingPopover = closing
+        // 閉じる動きの間も、ポップオーバーは見えているが、操作はできない。吹き出しは先に戻す。
+        onWindowFrameChange?(nil)
         model?.editor.popoverClosedByUser()
     }
 
@@ -225,6 +263,8 @@ final class EventPopoverController: NSObject, NSPopoverDelegate {
         popover = nil
         kind = nil
         lastRect = nil
+        stopObservingFrame()
+        onWindowFrameChange?(nil)
         guard currentKind.isForm, model.editor.isFormOpen else { return }
         if model.isPeeking, reopenedKind != currentKind {
             reopenedKind = currentKind

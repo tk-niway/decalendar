@@ -50,6 +50,13 @@ final class AppModel {
     /// 最前面表示中に、位置・サイズ・幅のどれかを変えたか(「この配置で壁紙に戻す」を出すか)。
     var isPeekLayoutChanged: Bool { peekLayout?.isChanged ?? false }
 
+    /// 使い方の案内の進み方。
+    private(set) var usageGuide = UsageGuideFlow()
+
+    /// 今、登録できているホットキー。登録できなかった・未設定なら nil(案内の文はこれを使う)。
+    /// 設定画面でキーを入力している間の一時的な解除では変えない。
+    private(set) var registeredHotKey: HotKeyShortcut?
+
     /// ホットキーの登録に失敗したときの理由(設定画面に表示する)。
     private(set) var hotKeyError: String?
 
@@ -66,7 +73,7 @@ final class AppModel {
 
     @ObservationIgnored private var windowController: (any DesktopWindowControlling)?
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
-    @ObservationIgnored private let globalHotKey = GlobalHotKey()
+    @ObservationIgnored private let hotKeyRegistrar: any HotKeyRegistering
     @ObservationIgnored private var resumeTask: Task<Void, Never>?
     /// 標準のカレンダーアプリを開く実装。テストでは差し替える。
     @ObservationIgnored var calendarOpener: CalendarAppOpening = WorkspaceCalendarOpener()
@@ -83,11 +90,13 @@ final class AppModel {
     init(
         settings: AppSettings = AppSettings(),
         windowController: (any DesktopWindowControlling)? = nil,
-        store: CalendarStore = CalendarStore()
+        store: CalendarStore = CalendarStore(),
+        hotKeyRegistrar: any HotKeyRegistering = GlobalHotKey()
     ) {
         self.settings = settings
         self.store = store
         self.windowController = windowController
+        self.hotKeyRegistrar = hotKeyRegistrar
         let current = Date()
         now = current
         today = DateUtil.startOfDay(current)
@@ -98,6 +107,8 @@ final class AppModel {
     func start() {
         // AI クライアントからの接続を、カレンダーへのアクセスの要求より前に受けられるようにする。
         startMCP()
+        // 新しく入れた人かの判定を保存する(以後は、保存した値だけを見る)。
+        settings.saveUsageGuidePendingIfNeeded()
 
         if windowController == nil {
             let controller = DesktopWindowController(model: self)
@@ -113,12 +124,18 @@ final class AppModel {
 
         observeSystemEvents()
 
-        globalHotKey.onPress = { [weak self] in self?.togglePeek() }
-        registerHotKey(settings.hotKey)
+        registerSavedHotKey()
 
         Task {
+            // カレンダーへのアクセスを求める画面が出たら、答えるまで待つ。
             await store.requestAccessIfNeeded()
             reloadEvents()
+            if settings.usageGuidePending {
+                // カレンダーが描かれるのを待つ。
+                try? await Task.sleep(for: .milliseconds(500))
+                // 待っている間に、メニューから案内を始めた(終えた)かもしれないので、条件を見直す。
+                startUsageGuideIfPending()
+            }
         }
     }
 
@@ -482,6 +499,7 @@ final class AppModel {
         windowController?.beginInteraction()
         // 最前面に出した後の枠と幅を基準にする。
         peekLayout = PeekLayoutSession(frame: windowFrame, sidebarWidth: settings.sidebarWidth)
+        sendUsageGuide(.didBeginPeek(frame: windowFrame))
         scheduleResumeDraft()
     }
 
@@ -510,6 +528,7 @@ final class AppModel {
         if keepingLayout, didKeep, let keptWidth {
             settings.sidebarWidth = keptWidth
         }
+        sendUsageGuide(.didEndPeek(byPin: keepingLayout, keptLayout: keepingLayout && didKeep))
     }
 
     /// Esc キー、ホットキー、閉じるボタンで壁紙レイヤーに戻し(元の配置に戻る)、直前に使っていたアプリに操作を戻す。
@@ -522,6 +541,44 @@ final class AppModel {
     func finishInteractionKeepingLayout() {
         endInteraction(keepingLayout: true)
         NSApp.deactivate()
+    }
+
+    // MARK: - 使い方の案内
+
+    /// 使い方の案内を始める(メニューの「使い方…」)。最前面表示中なら手順 2、壁紙表示中なら手順 1 から。
+    /// 案内の途中でも、最初からやり直す。案内を自動で出すか(`usageGuidePending`)は変えない。
+    func startUsageGuide() {
+        sendUsageGuide(.start(isPeeking: isPeeking, frame: windowFrame, pinVisible: isPeekLayoutChanged))
+    }
+
+    /// 起動のときの自動の開始。自動で出す印がまだあり、案内をしていないときだけ始める。
+    /// 最前面表示中なら手順 2 から。
+    func startUsageGuideIfPending() {
+        guard settings.usageGuidePending, !usageGuide.isRunning else { return }
+        startUsageGuide()
+    }
+
+    /// 案内をスキップする。最前面表示と配置は、そのまま残す。
+    func skipUsageGuide() {
+        sendUsageGuide(.skip)
+    }
+
+    /// 手順 5 の「閉じる」。
+    func closeUsageGuide() {
+        sendUsageGuide(.close)
+    }
+
+    /// 案内に入力を渡す。終わったら、自動で出す印を消す。最後に、吹き出しを合わせる。
+    /// 案内をしていないときは、開始の入力のほかは何もしない(枠や幅の変化のたびに、ビューを描き直させないため)。
+    private func sendUsageGuide(_ input: UsageGuideFlow.Input) {
+        if !usageGuide.isRunning {
+            guard case .start = input else { return }
+        }
+        let effect = usageGuide.handle(input)
+        if effect == .finished, settings.usageGuidePending {
+            settings.usageGuidePending = false
+        }
+        windowController?.syncUsageGuide()
     }
 
     // MARK: - ホットキー
@@ -543,19 +600,27 @@ final class AppModel {
     func setHotKeyRecording(_ isRecording: Bool) {
         if isRecording {
             hotKeyError = nil
-            globalHotKey.unregister()
+            hotKeyRegistrar.unregister()
         } else {
             registerHotKey(settings.hotKey)
         }
     }
 
+    /// 起動のときに、保存したホットキーを登録する。
+    func registerSavedHotKey() {
+        hotKeyRegistrar.onPress = { [weak self] in self?.togglePeek() }
+        registerHotKey(settings.hotKey)
+    }
+
     @discardableResult
     private func registerHotKey(_ shortcut: HotKeyShortcut?) -> Bool {
         do {
-            try globalHotKey.register(shortcut)
+            try hotKeyRegistrar.register(shortcut)
             hotKeyError = nil
+            registeredHotKey = shortcut
             return true
         } catch {
+            registeredHotKey = nil
             hotKeyError = String(localized: "\(shortcut?.displayString ?? "") はほかのアプリで使われているため設定できません。")
             return false
         }
@@ -575,9 +640,9 @@ final class AppModel {
         windowController.setFrame(frame)
         // 枠の通知が setFrame の中で同期に届いても、後で届いても同じ結果にする。
         // 通知で先に仮の配置の枠が更新されていても、動かす前の枠に戻してから、使う人の変更として数える。
-        peekLayout?.systemDidChangeFrame(before)
+        noteFrameChange(before, byUser: false)
         // 帯の制限を当てはめた後の、実際の枠を使う。
-        peekLayout?.userDidChangeFrame(windowController.frame)
+        noteFrameChange(windowController.frame, byUser: true)
     }
 
     /// 仕切りのドラッグ。最前面表示中だけ、範囲に収めて仮の幅を変える(設定の値は変えない)。
@@ -585,17 +650,28 @@ final class AppModel {
         guard let layout = peekLayout else { return }
         let available = layout.frame.width - RootView.outerPadding * 2 - RootView.gap - PeekLayout.mainMinimumWidth
         peekLayout?.sidebarWidth = PeekLayout.clampedSidebarWidth(width, available: available)
+        guard usageGuide.isRunning else { return }
+        sendUsageGuide(.pinVisibilityChanged(isPeekLayoutChanged))
     }
 
     /// ウインドウの枠が変わったとき(DesktopWindowController が通知から呼ぶ)。
-    /// byUser は OS の端のサイズ変更の途中か。最前面表示中だけ、今の枠を更新する。
+    /// byUser は使う人の操作か。OS の端のサイズ変更と、ほかのアプリ(ウインドウ管理のアプリなど)での移動・サイズ変更を含む。
+    /// アプリ自身の変更と、OS が動かした変化(モニターの構成の変化など)は false。最前面表示中だけ、今の枠を更新する。
     func windowFrameDidChange(_ frame: CGRect, byUser: Bool) {
+        noteFrameChange(frame, byUser: byUser)
+    }
+
+    /// 枠の変化を、仮の配置(「この配置で壁紙に戻す」の判定)と使い方の案内の両方に渡す。
+    /// 「使う人の操作か」の判定は、ここ 1 か所にする。最前面表示中だけ受ける。
+    private func noteFrameChange(_ frame: CGRect, byUser: Bool) {
         guard peekLayout != nil else { return }
         if byUser {
             peekLayout?.userDidChangeFrame(frame)
         } else {
             peekLayout?.systemDidChangeFrame(frame)
         }
+        guard usageGuide.isRunning else { return }
+        sendUsageGuide(.frameChanged(frame, byUser: byUser, pinVisible: isPeekLayoutChanged))
     }
 
     /// 帯、端と隅、仕切りのドラッグと、OS の端のサイズ変更が終わったとき。
