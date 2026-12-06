@@ -3,11 +3,14 @@
 decalendar は GitHub Releases で DMG を配布し、[Sparkle](https://sparkle-project.org/) で自動アップデートします。
 `v1.2.3` の形のタグを push すると、GitHub Actions([.github/workflows/release.yml](../.github/workflows/release.yml))が次の処理を行います。
 
+0. タグが main の本線(first-parent)のコミットにあることと、テストが通ることを確かめる(`verify`。署名の前。権限と Secrets は使わない)。通らなければ、何も公開せずに止まる
 1. Release 構成でアーカイブする(バージョンはタグから、ビルド番号はコミット数から決める)
 2. Developer ID で署名し、アプリを公証してステープルする
 3. DMG を作成して署名し、DMG も公証してステープルする
 4. DMG に Sparkle の署名を付け、`appcast.xml`(更新情報)を作る
-5. GitHub Release を作成し、DMG と `appcast.xml` を添付する
+5. GitHub Release を作成し、DMG、`appcast.xml`、DMG の SHA-256、dSYM を添付する
+
+1〜5 は `release` ジョブで行い、`verify` が通ったときだけ始まります。署名・公証・Sparkle の Secrets は、Environment `release` の中だけにあり、このジョブだけが読めます。
 
 配布済みのアプリは `https://github.com/<owner>/<repo>/releases/latest/download/appcast.xml` を確認し、
 新しいバージョンがあればダウンロードしてインストールします。
@@ -56,34 +59,38 @@ SPARKLE_BIN="$(find ~/Library/Developer/Xcode/DerivedData build/DerivedData -pat
 ### 4. GitHub リポジトリを作って push する
 
 - 自動アップデートと DMG のダウンロードはログインなしで取得するため、**公開(Public)リポジトリ**にします。
-- LICENSE を決めて追加します(例: MIT、または「All rights reserved」として再配布を許可しない)。
+- リポジトリには `LICENSE`(All rights reserved)があります。
 
 ### 5. Secrets と Variables を登録する
 
-リポジトリの Settings → Secrets and variables → Actions に登録します。
+Secrets は、リポジトリではなく Environment `release` に登録します。
+Environment は Settings → Environments で作り、「Deployment branches and tags」を「Selected branches and tags」にして、タグの規則 `v*` だけを足します(`release` ジョブは `v*` のタグからだけ Secrets を読めます)。
+`SPARKLE_PUBLIC_ED_KEY` は公開鍵なので、Variable のまま、リポジトリの Settings → Secrets and variables → Actions → Variables に置きます。
 [GitHub CLI](https://cli.github.com/) を使う場合は、リポジトリのフォルダで次を実行します(値が画面や履歴に残りにくい形にしています)。
 
 | 名前 | 種類 | 内容 |
 |---|---|---|
-| `DEVELOPER_ID_CERT_P12_BASE64` | Secret | 手順 1 の `.p12` を base64 にしたもの |
-| `DEVELOPER_ID_CERT_PASSWORD` | Secret | `.p12` のパスワード |
-| `APPLE_TEAM_ID` | Secret | Team ID |
-| `NOTARY_API_KEY_P8_BASE64` | Secret | 手順 2 の `.p8` を base64 にしたもの |
-| `NOTARY_API_KEY_ID` | Secret | キー ID |
-| `NOTARY_API_ISSUER_ID` | Secret | Issuer ID |
-| `SPARKLE_PRIVATE_KEY` | Secret | 手順 3 で書き出した秘密鍵 |
+| `DEVELOPER_ID_CERT_P12_BASE64` | Secret(Environment `release`) | 手順 1 の `.p12` を base64 にしたもの |
+| `DEVELOPER_ID_CERT_PASSWORD` | Secret(Environment `release`) | `.p12` のパスワード |
+| `APPLE_TEAM_ID` | Secret(Environment `release`) | Team ID |
+| `NOTARY_API_KEY_P8_BASE64` | Secret(Environment `release`) | 手順 2 の `.p8` を base64 にしたもの |
+| `NOTARY_API_KEY_ID` | Secret(Environment `release`) | キー ID |
+| `NOTARY_API_ISSUER_ID` | Secret(Environment `release`) | Issuer ID |
+| `SPARKLE_PRIVATE_KEY` | Secret(Environment `release`) | 手順 3 で書き出した秘密鍵 |
 | `SPARKLE_PUBLIC_ED_KEY` | **Variable** | 手順 3 で表示された公開鍵 |
 
 ```bash
-base64 -i DeveloperID.p12 | gh secret set DEVELOPER_ID_CERT_P12_BASE64
-gh secret set DEVELOPER_ID_CERT_PASSWORD        # 入力を求められるのでパスワードを貼り付ける
-gh secret set APPLE_TEAM_ID                      # Team ID を貼り付ける
-base64 -i AuthKey_XXXXXXXXXX.p8 | gh secret set NOTARY_API_KEY_P8_BASE64
-gh secret set NOTARY_API_KEY_ID                  # キー ID を貼り付ける
-gh secret set NOTARY_API_ISSUER_ID               # Issuer ID を貼り付ける
-gh secret set SPARKLE_PRIVATE_KEY < sparkle_private_key.txt
+base64 -i DeveloperID.p12 | gh secret set DEVELOPER_ID_CERT_P12_BASE64 --env release
+gh secret set DEVELOPER_ID_CERT_PASSWORD --env release        # 入力を求められるのでパスワードを貼り付ける
+gh secret set APPLE_TEAM_ID --env release                      # Team ID を貼り付ける
+base64 -i AuthKey_XXXXXXXXXX.p8 | gh secret set NOTARY_API_KEY_P8_BASE64 --env release
+gh secret set NOTARY_API_KEY_ID --env release                  # キー ID を貼り付ける
+gh secret set NOTARY_API_ISSUER_ID --env release               # Issuer ID を貼り付ける
+gh secret set SPARKLE_PRIVATE_KEY --env release < sparkle_private_key.txt
 gh variable set SPARKLE_PUBLIC_ED_KEY --body "$("$SPARKLE_BIN/generate_keys" --account decalendar -p)"
 ```
+
+リポジトリの Secrets(Environment ではなく)に同じ名前の古い値が残っていれば、消します(`gh secret delete <名前>`)。
 
 登録が終わったら、`.p12`、`.p8`、`sparkle_private_key.txt` は安全な場所に保管するか削除してください(リポジトリには入れないこと)。
 
@@ -97,8 +104,13 @@ git tag -a v0.2.0 -m "メニューに「アップデートを確認」を追加"
 git push origin v0.2.0
 ```
 
+- タグは、main の first-parent の上のコミット(PR のマージコミットなど、main の履歴の本線)に付けます。main にないコミットや、マージで入ったブランチの途中のコミットのタグでは、`verify` が失敗し、何も公開されません。
+- タグは削除も付け替えもできません(タグの保護)。公開したリリースも書き換えられません(immutable releases)。
 - タグのメッセージは、アップデートの画面と GitHub Release の説明に表示されます。複数行も書けます。
-- Actions の「Release」が終わると(通常 3〜5 分、Mac のランナーや公証が混んでいるともっと長く)、GitHub Release が公開されます。
+- Actions の「Release」が終わると(先にテストを走らせるので、そのぶん長くなります。Mac のランナーや公証が混んでいると、さらに長くなります)、GitHub Release が公開されます。
+- 添付されるもの: `decalendar-<version>.dmg`、`decalendar-<version>.dmg.sha256`、`decalendar-<version>-dSYMs.zip`、`appcast.xml`。
+  利用者は、DMG と同じフォルダーで `shasum -a 256 -c decalendar-<version>.dmg.sha256` を実行すると、DMG が壊れていないか確かめられます。
+- 失敗したとき: 署名・公証など一時的な失敗は、Actions で失敗したジョブを再実行します。中身を直す必要があるときは、main を直してから、版を上げた新しいタグを付けます(同じ版のタグは付け直せません)。
 - プロジェクトの `MARKETING_VERSION` を書き換える必要はありません(タグのバージョンを使います)。
 - バージョンは前回より大きくしてください。
 - ビルド番号(`CFBundleVersion`)は main のコミット数から自動で決まります。
@@ -135,6 +147,7 @@ Sparkle の秘密鍵は、`SPARKLE_PRIVATE_KEY` を指定しなければキー�
 
 ## うまくいかないとき
 
+- **`verify` が失敗する(タグが main にない、テストの失敗)**: ログに「is not on the first-parent line of main」と出たときは、タグのコミットが main の本線(first-parent)にありません。タグは付け替えられないので、main に入れてから、版を上げた新しいタグを付けます。テストの失敗のときは、main を直してから、版を上げた新しいタグを付けます。`release` ジョブは始まらないので、何も公開されていません。
 - **公証に失敗する**: Actions のログに `notarytool log` の内容が出ます。署名されていないファイルや Hardened Runtime の不足が書かれています。アプリに同梱している AI 連携のヘルパー(`Contents/MacOS/decalendar-mcp`)の署名が原因のときは、`scripts/release.sh` の「署名」の段で、ヘルパーが `sign` されたか、`codesign -dv --verbose=2` で `flags` に `runtime` が付いたかを確かめてください。
 - **証明書が見つからない**: `.p12` に秘密鍵が含まれているか(「自分の証明書」から書き出したか)を確認してください。
 - **ランナーが見つからない / Xcode が古い**: ワークフローの `runs-on: macos-26` を、GitHub が提供している新しい macOS のラベルに変えてください。
