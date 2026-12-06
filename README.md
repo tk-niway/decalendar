@@ -18,7 +18,7 @@
 <h3 align="center"><a href="https://github.com/tk-niway/decalendar/releases/latest">Download the latest version</a></h3>
 
 <p align="center">
-  <img src="docs/images/hero.png" width="900" alt="decalendar showing a month calendar with an upcoming events list on a Mac desktop wallpaper">
+  <img src="docs/images/hero.jpg" width="900" alt="decalendar showing a month calendar with an upcoming events list on a Mac desktop wallpaper">
 </p>
 
 <p align="center">
@@ -78,6 +78,10 @@ gh attestation verify decalendar-<version>.dmg -R tk-niway/decalendar --signer-w
 - **Move and resize it.** With the calendar in front, drag the title bar to move it and drag an edge or corner to resize it. Choose "Keep Layout and Back to Wallpaper" to keep the new position and size when it goes back to the wallpaper. This is the round button with a pin, in your system accent color, that appears next to the red close button only after you change the position or size.
 - **Check your next event.** The menu bar shows your next event. Open the menu and choose "Join Meeting (event name)" to join its Zoom, Google Meet, Teams, or Webex meeting. You can choose what the menu bar shows in Settings → Menu Bar.
 - **Open Settings** from the menu bar menu or with ⌘, to choose which calendars to show, change the appearance, and more.
+
+<p align="center">
+  <img src="docs/images/menubar.png" width="315" alt="The menu bar showing the next event: Lunch in 45 min">
+</p>
 
 ## Updates
 

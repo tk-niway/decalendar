@@ -18,7 +18,7 @@
 <h3 align="center"><a href="https://github.com/tk-niway/decalendar/releases/latest">最新版をダウンロード</a></h3>
 
 <p align="center">
-  <img src="docs/images/hero.png" width="900" alt="Mac のデスクトップの壁紙の上に、月表示のカレンダーと今後の予定の一覧を表示した decalendar">
+  <img src="docs/images/hero.jpg" width="900" alt="Mac のデスクトップの壁紙の上に、月表示のカレンダーと今後の予定の一覧を表示した decalendar">
 </p>
 
 <p align="center">
@@ -78,6 +78,10 @@ gh attestation verify decalendar-<バージョン>.dmg -R tk-niway/decalendar --
 - **位置とサイズを変える。** 最前面にしている間は、タイトルバーをドラッグして動かし、辺や角をドラッグして大きさを変えます。変えた位置とサイズのまま壁紙に戻したいときは、「この配置で壁紙に戻す」を選びます。位置か大きさを変えた後にだけ、赤い閉じるボタンの隣に出る、ピンの付いた丸いボタン(色はシステムのアクセントカラー)です。
 - **次の予定を確かめる。** メニューバーに次の予定が出ます。メニューを開いて「会議に参加(予定名)」を選ぶと、その予定の Zoom、Google Meet、Teams、Webex の会議に参加できます。メニューバーに出す内容は、設定の「メニューバー」で選べます。
 - **設定を開く。** メニューバーのメニュー、または ⌘, から開きます。表示するカレンダーの選択や、見た目の調整などができます。
+
+<p align="center">
+  <img src="docs/images/menubar.png" width="315" alt="メニューバーに表示した次の予定(Lunch in 45 min)">
+</p>
 
 ## アップデート
 

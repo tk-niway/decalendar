@@ -18,7 +18,7 @@
 <h3 align="center"><a href="https://github.com/tk-niway/decalendar/releases/latest">下载最新版本</a></h3>
 
 <p align="center">
-  <img src="docs/images/hero.png" width="900" alt="decalendar 在 Mac 桌面墙纸上显示月视图日历和近期日程列表">
+  <img src="docs/images/hero.jpg" width="900" alt="decalendar 在 Mac 桌面墙纸上显示月视图日历和近期日程列表">
 </p>
 
 <p align="center">
@@ -78,6 +78,10 @@ gh attestation verify decalendar-<版本>.dmg -R tk-niway/decalendar --signer-wo
 - **移动和调整大小。** 日历置顶时，拖移标题栏可以移动位置，拖移边缘或角可以调整大小。如果想让新的位置和大小在回到墙纸后继续保留，请选择“保留此布局并返回墙纸”。这是只在更改位置或大小之后，才会出现在红色关闭按钮旁边的圆形图钉按钮（颜色为系统强调色）。
 - **查看下一个日程。** 菜单栏会显示下一个日程。打开菜单并选择“加入会议（日程名称）”，就能加入该日程的 Zoom、Google Meet、Teams 或 Webex 会议。菜单栏显示的内容可以在“设置”→“菜单栏”中选择。
 - **打开设置。** 可通过菜单栏菜单，或按 ⌘, 打开。可以选择要显示的日历、调整外观等。
+
+<p align="center">
+  <img src="docs/images/menubar.png" width="315" alt="菜单栏中显示的下一个日程（Lunch in 45 min）">
+</p>
 
 ## 更新
 

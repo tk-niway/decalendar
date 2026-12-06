@@ -18,7 +18,7 @@
 <h3 align="center"><a href="https://github.com/tk-niway/decalendar/releases/latest">下載最新版本</a></h3>
 
 <p align="center">
-  <img src="docs/images/hero.png" width="900" alt="decalendar 在 Mac 桌面背景圖片上顯示月視圖行事曆和近期行程列表">
+  <img src="docs/images/hero.jpg" width="900" alt="decalendar 在 Mac 桌面背景圖片上顯示月視圖行事曆和近期行程列表">
 </p>
 
 <p align="center">
@@ -78,6 +78,10 @@ gh attestation verify decalendar-<版本>.dmg -R tk-niway/decalendar --signer-wo
 - **移動和調整大小。** 行事曆置頂時，拖移標題列可以移動位置，拖移邊緣或角落可以調整大小。如果想讓新的位置和大小在回到背景圖片後繼續保留，請選擇「保留此配置並返回背景圖片」。這是只在更改位置或大小之後，才會出現在紅色關閉按鈕旁邊的圓形圖釘按鈕（顏色為系統強調色）。
 - **查看下一個行程。** 選單列會顯示下一個行程。打開選單並選擇「加入會議（行程名稱）」，就能加入該行程的 Zoom、Google Meet、Teams 或 Webex 會議。選單列顯示的內容可以在「設定」→「選單列」中選擇。
 - **開啟設定。** 可透過選單列選單，或按 ⌘, 開啟。可以選擇要顯示的行事曆、調整外觀等。
+
+<p align="center">
+  <img src="docs/images/menubar.png" width="315" alt="選單列中顯示的下一個行程（Lunch in 45 min）">
+</p>
 
 ## 更新
 
