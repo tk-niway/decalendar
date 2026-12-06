@@ -8,9 +8,11 @@ decalendar は GitHub Releases で DMG を配布し、[Sparkle](https://sparkle-
 2. Developer ID で署名し、アプリを公証してステープルする
 3. DMG を作成して署名し、DMG も公証してステープルする
 4. DMG に Sparkle の署名を付け、`appcast.xml`(更新情報)を作る
-5. GitHub Release を作成し、DMG、`appcast.xml`、DMG の SHA-256、dSYM を添付する
+5. DMG のビルドの証明(build provenance attestation)を作る。作れなければ、次に進まず、何も公開しない
+6. GitHub Release を作成し、DMG、`appcast.xml`、DMG の SHA-256、dSYM を添付する
 
-1〜5 は `release` ジョブで行い、`verify` が通ったときだけ始まります。署名・公証・Sparkle の Secrets は、Environment `release` の中だけにあり、このジョブだけが読めます。
+1〜6 は `release` ジョブで行い、`verify` が通ったときだけ始まります。署名・公証・Sparkle の Secrets は、Environment `release` の中だけにあり、このジョブだけが読めます。
+ビルドの証明に要る権限(`id-token: write`、`attestations: write`)も、このジョブにだけ付けています(`verify` とワークフローの全体には付けません)。
 
 配布済みのアプリは `https://github.com/<owner>/<repo>/releases/latest/download/appcast.xml` を確認し、
 新しいバージョンがあればダウンロードしてインストールします。
@@ -105,11 +107,19 @@ git push origin v0.2.0
 ```
 
 - タグは、main の first-parent の上のコミット(PR のマージコミットなど、main の履歴の本線)に付けます。main にないコミットや、マージで入ったブランチの途中のコミットのタグでは、`verify` が失敗し、何も公開されません。
-- タグは削除も付け替えもできません(タグの保護)。公開したリリースも書き換えられません(immutable releases)。
+- `v*` のタグは削除も付け替えもできません(タグの保護)。同じ版の番号では出し直せないので、直すときは次のパッチ版を出します。
+- 公開した後も、リリースに添付したファイルを消すこと、リリースを消すことはできます(リリースの書き換えの禁止は使っていません)。
 - タグのメッセージは、アップデートの画面と GitHub Release の説明に表示されます。複数行も書けます。
 - Actions の「Release」が終わると(先にテストを走らせるので、そのぶん長くなります。Mac のランナーや公証が混んでいると、さらに長くなります)、GitHub Release が公開されます。
 - 添付されるもの: `decalendar-<version>.dmg`、`decalendar-<version>.dmg.sha256`、`decalendar-<version>-dSYMs.zip`、`appcast.xml`。
-  利用者は、DMG と同じフォルダーで `shasum -a 256 -c decalendar-<version>.dmg.sha256` を実行すると、DMG が壊れていないか確かめられます。
+  利用者は、DMG のあるフォルダーで `shasum -a 256 -c decalendar-<version>.dmg.sha256` を実行すると、DMG が壊れていないか確かめられます。
+- DMG のビルドの証明は、GitHub の Attestations に保存されます。DMG が、このリポジトリのこのワークフローで作られたことを、DMG のあるフォルダーで次のコマンドを実行すると確かめられます([GitHub CLI](https://cli.github.com/) が要ります。公開リポジトリでも、GitHub へのログイン(`gh auth login`)が要ります)。
+
+  ```bash
+  gh attestation verify decalendar-<version>.dmg -R <owner>/<repo> --signer-workflow <owner>/<repo>/.github/workflows/release.yml
+  ```
+
+  公開した後に DMG を差し替えると、差し替えたファイルは、この検証に通りません。
 - 失敗したとき: 署名・公証など一時的な失敗は、Actions で失敗したジョブを再実行します。中身を直す必要があるときは、main を直してから、版を上げた新しいタグを付けます(同じ版のタグは付け直せません)。
 - プロジェクトの `MARKETING_VERSION` を書き換える必要はありません(タグのバージョンを使います)。
 - バージョンは前回より大きくしてください。

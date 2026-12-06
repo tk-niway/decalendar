@@ -31,6 +31,20 @@ decalendar はメニューバーに常駐するアプリなので、Dock には�
 
 「システム設定」→「プライバシーとセキュリティ」→「カレンダー」で decalendar をオンにしてください。
 
+### ダウンロードした DMG を確かめる(任意)
+
+DMG が壊れていないことを確かめるには、同じ Release の `decalendar-<バージョン>.dmg.sha256` を DMG と同じフォルダーにダウンロードして、そのフォルダーで(例: `cd ~/Downloads`)次を実行します。
+
+```bash
+shasum -a 256 -c decalendar-<バージョン>.dmg.sha256
+```
+
+DMG がこのリポジトリのリリースのワークフローで作られたことを確かめるには、[GitHub CLI](https://cli.github.com/) で、DMG のあるフォルダーから次を実行します。公開リポジトリでも、GitHub へのログイン(`gh auth login`)が要ります。
+
+```bash
+gh attestation verify decalendar-<バージョン>.dmg -R tk-niway/decalendar --signer-workflow tk-niway/decalendar/.github/workflows/release.yml
+```
+
 ## アップデート
 
 新しいバージョンが公開されると、アプリが自動で確認してお知らせします。

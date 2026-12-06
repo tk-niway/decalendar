@@ -31,6 +31,20 @@ From the calendar icon in the menu bar, you can bring the calendar to the front 
 
 Turn on decalendar in System Settings → Privacy & Security → Calendars.
 
+### Verifying the download (optional)
+
+To check that the DMG is intact, download `decalendar-<version>.dmg.sha256` from the same release into the same folder as the DMG, then run the following in that folder (for example, `cd ~/Downloads`):
+
+```bash
+shasum -a 256 -c decalendar-<version>.dmg.sha256
+```
+
+To check that the DMG was built by this repository's release workflow, run the following in the folder that contains the DMG, using the [GitHub CLI](https://cli.github.com/). It requires you to be logged in to GitHub (`gh auth login`), even though the repository is public:
+
+```bash
+gh attestation verify decalendar-<version>.dmg -R tk-niway/decalendar --signer-workflow tk-niway/decalendar/.github/workflows/release.yml
+```
+
 ## Updates
 
 When a new version is released, the app checks for it automatically and lets you know.
