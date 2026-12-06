@@ -136,4 +136,110 @@ struct AppSettingsTests {
         settings.displayMode = .month
         #expect(AppSettings(defaults: defaults).displayMode == .month)
     }
+
+    // MARK: - 使い方の案内(新しく入れた人の判定)
+
+    @Test("何も保存していなければ true。まだ書かず、saveUsageGuidePendingIfNeeded で書く")
+    func usageGuidePendingForNewInstall() {
+        let (defaults, name) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = AppSettings(defaults: defaults)
+        #expect(settings.usageGuidePending)
+        #expect(defaults.object(forKey: "usageGuidePending") == nil)
+        settings.saveUsageGuidePendingIfNeeded()
+        #expect(defaults.object(forKey: "usageGuidePending") as? Bool == true)
+    }
+
+    @Test("以前の設定のキーが 1 つでもあれば false")
+    func usageGuidePendingFalseForStoredKeys() {
+        for key in AppSettings.storedKeys {
+            let (defaults, name) = makeDefaults()
+            defer { defaults.removePersistentDomain(forName: name) }
+            defaults.set("x", forKey: key)
+            #expect(!AppSettings(defaults: defaults).usageGuidePending, "\(key)")
+        }
+    }
+
+    @Test("配置のキーと Sparkle のキーが 1 つでもあれば false")
+    func usageGuidePendingFalseForOtherKeys() {
+        for key in ["windowFrame", "windowDisplayID", "SUEnableAutomaticChecks", "SUAutomaticallyUpdate", "SUHasLaunchedBefore"] {
+            let (defaults, name) = makeDefaults()
+            defer { defaults.removePersistentDomain(forName: name) }
+            defaults.set(true, forKey: key)
+            #expect(!AppSettings(defaults: defaults).usageGuidePending, "\(key)")
+        }
+    }
+
+    @Test("displayLanguage と AppleLanguages だけがあるときは true")
+    func usageGuidePendingIgnoresLanguageKeys() {
+        let (defaults, name) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set("ja", forKey: "displayLanguage")
+        defaults.set(["ja"], forKey: "AppleLanguages")
+        #expect(AppSettings(defaults: defaults).usageGuidePending)
+    }
+
+    @Test("保存した値(true / false)は、ほかのキーにかかわらずその値")
+    func storedUsageGuidePendingWins() {
+        let (defaults, name) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set(false, forKey: "usageGuidePending")
+        #expect(!AppSettings(defaults: defaults).usageGuidePending)
+
+        defaults.set(true, forKey: "usageGuidePending")
+        defaults.set("week", forKey: "displayMode")
+        defaults.set(true, forKey: "SUHasLaunchedBefore")
+        let settings = AppSettings(defaults: defaults)
+        #expect(settings.usageGuidePending)
+        // 保存済みなので、保存の呼び出しは何も変えない。
+        settings.saveUsageGuidePendingIfNeeded()
+        #expect(defaults.object(forKey: "usageGuidePending") as? Bool == true)
+    }
+
+    @Test("usageGuidePending を変えると保存され、作り直した設定でも読める")
+    func usageGuidePendingPersists() {
+        let (defaults, name) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = AppSettings(defaults: defaults)
+        settings.usageGuidePending = false
+        #expect(!AppSettings(defaults: defaults).usageGuidePending)
+        settings.usageGuidePending = true
+        #expect(AppSettings(defaults: defaults).usageGuidePending)
+    }
+
+    @Test("設定のすべての項目を変えると、保存されるキーは storedKeys と usageGuidePending に含まれる")
+    func storedKeysCoverEverySetting() {
+        let (defaults, name) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = AppSettings(defaults: defaults)
+        settings.displayMode = .week
+        settings.hiddenCalendarIDs = ["a"]
+        settings.subHiddenCalendarIDs = ["b"]
+        settings.menuBarHiddenCalendarIDs = ["c"]
+        settings.menuBarEventEnabled = false
+        settings.menuBarLeadMinutes = 10
+        settings.menuBarMeetingOnly = true
+        settings.menuBarShowAllDay = true
+        settings.menuBarHideTitle = true
+        settings.upcomingDays = 3
+        settings.backgroundOpacity = 0.5
+        settings.sidebarWidth = 300
+        settings.fontScale = 1.2
+        settings.showDesktopButtons = false
+        settings.hotKey = nil
+        settings.hotKey = HotKeyShortcut(keyCode: 8, modifierFlags: 0, keyLabel: "C")
+        settings.lastCreatedEventCalendarID = "x"
+        settings.aiIntegrationEnabled = true
+        settings.aiCreateAllowed = true
+        settings.aiUpdateAllowed = true
+        settings.aiDeleteAllowed = true
+        settings.aiNewEventCalendarID = "y"
+        settings.usageGuidePending = false
+
+        let written = Set(defaults.persistentDomain(forName: name)?.keys.map { $0 } ?? [])
+        let allowed = Set(AppSettings.storedKeys).union(["usageGuidePending"])
+        #expect(written.subtracting(allowed).isEmpty)
+        // storedKeys のキーは、すべて実際に書かれるもの(綴りの間違いを見つける)。
+        #expect(Set(AppSettings.storedKeys).subtracting(written).isEmpty)
+    }
 }

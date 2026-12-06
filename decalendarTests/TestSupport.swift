@@ -253,6 +253,9 @@ final class FakeWindowController: DesktopWindowControlling {
     }
     func screensDidChange() {}
     func syncEventPopover() {}
+    /// `syncUsageGuide` が呼ばれた回数。
+    private(set) var syncUsageGuideCount = 0
+    func syncUsageGuide() { syncUsageGuideCount += 1 }
     func setPopoverAnchorRects(_ rects: [PopoverAnchor: CGRect]) {}
     func commitPopoverEditing(then action: @escaping () -> Void) { action() }
     func setFloatingControlAnchors(_ anchors: [FloatingControlID: CGRect]) {}
@@ -260,6 +263,28 @@ final class FakeWindowController: DesktopWindowControlling {
 
     func restoreFormKeyIfNeeded() {
         restoreFormKeyCount += 1
+    }
+}
+
+/// `HotKeyRegistering` の偽物。登録できないキーを指定でき、登録中のキーを持つ。
+final class FakeHotKeyRegistrar: HotKeyRegistering {
+    var onPress: (() -> Void)?
+    /// 登録しようとすると失敗するキー(ほかのアプリが使っているキーの再現)。
+    var unavailable: [HotKeyShortcut] = []
+    /// 今登録しているキー。
+    private(set) var registered: HotKeyShortcut?
+    private(set) var unregisterCount = 0
+
+    func register(_ shortcut: HotKeyShortcut?) throws(GlobalHotKey.RegistrationError) {
+        registered = nil
+        guard let shortcut else { return }
+        if unavailable.contains(shortcut) { throw .alreadyInUse }
+        registered = shortcut
+    }
+
+    func unregister() {
+        unregisterCount += 1
+        registered = nil
     }
 }
 
