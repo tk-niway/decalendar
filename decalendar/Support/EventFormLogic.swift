@@ -206,7 +206,8 @@ enum EventFieldDiff {
         calendar: Calendar = DateUtil.calendar
     ) -> Set<EventField> {
         var fields: Set<EventField> = []
-        if current.title != desired.title { fields.insert(.title) }
+        // 保存する値のタイトルは前後の空白を除いてある。今の値も除いてから比べ、空白だけの違いでは書き直さない。
+        if current.title.trimmingCharacters(in: .whitespacesAndNewlines) != desired.title { fields.insert(.title) }
         if current.location != desired.location { fields.insert(.location) }
         // メモが HTML のときは、文字にしたものと比べる(メモの欄を変えていなければ、元の HTML を書き換えない)。
         let currentNotes = current.notes.map { NoteText.plain($0) }.flatMap { $0.isEmpty ? nil : $0 }

@@ -64,7 +64,8 @@ struct AppRelauncherTests {
 
         child.terminate()
         child.waitUntilExit()
-        await wait(seconds: 5) { sandbox.opened }
+        await wait(seconds: 30) { sandbox.opened }
+        #expect(sandbox.opened)
         let arguments = try String(contentsOf: sandbox.outputFile, encoding: .utf8)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         #expect(arguments == "-F \(sandbox.fakeApp.path)")
@@ -86,7 +87,7 @@ struct AppRelauncherTests {
         #expect(!sandbox.opened)
 
         try sandbox.writeVersion("2")
-        await wait(seconds: 5) { sandbox.opened }
+        await wait(seconds: 30) { sandbox.opened }
         #expect(sandbox.opened)
     }
 

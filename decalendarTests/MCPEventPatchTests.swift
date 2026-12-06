@@ -228,4 +228,54 @@ struct MCPEventPatchTests {
         let values2 = try MCPEventPatch.validatedValues(withNotes, calendar: calendar)
         #expect(EventFieldDiff.changes(current: current, desired: values2, calendar: calendar) == [.notes])
     }
+
+    // MARK: - 長さの上限
+
+    private func long(_ count: Int, _ character: String = "あ") -> String {
+        String(repeating: character, count: count)
+    }
+
+    @Test("作成: タイトルと場所は 1,000 字まで、メモは 100,000 字まで")
+    func createLengthLimits() throws {
+        _ = try MCPEventPatch.makeCreateDraft(create(title: long(1_000), location: long(1_000), notes: long(100_000)), calendar: calendar)
+        #expect(failure { _ = try MCPEventPatch.makeCreateDraft(create(title: long(1_001)), calendar: calendar) }
+            == MCPMessages.tooLong("title", limit: 1_000))
+        #expect(failure { _ = try MCPEventPatch.makeCreateDraft(create(location: long(1_001)), calendar: calendar) }
+            == MCPMessages.tooLong("location", limit: 1_000))
+        #expect(failure { _ = try MCPEventPatch.makeCreateDraft(create(notes: long(100_001)), calendar: calendar) }
+            == MCPMessages.tooLong("notes", limit: 100_000))
+    }
+
+    @Test("変更: タイトルと場所は 1,000 字まで、メモは 100,000 字まで")
+    func updateLengthLimits() throws {
+        _ = try MCPEventPatch.makeUpdateDraft(update(title: long(1_000), location: long(1_000), notes: long(100_000)), current: timed, calendar: calendar)
+        #expect(failure { _ = try MCPEventPatch.makeUpdateDraft(update(title: long(1_001)), current: timed, calendar: calendar) }
+            == MCPMessages.tooLong("title", limit: 1_000))
+        #expect(failure { _ = try MCPEventPatch.makeUpdateDraft(update(location: long(1_001)), current: timed, calendar: calendar) }
+            == MCPMessages.tooLong("location", limit: 1_000))
+        #expect(failure { _ = try MCPEventPatch.makeUpdateDraft(update(notes: long(100_001)), current: timed, calendar: calendar) }
+            == MCPMessages.tooLong("notes", limit: 100_000))
+    }
+
+    @Test("字は書記素(見た目の 1 文字)で数える")
+    func lengthCountsGraphemes() throws {
+        // 1 つの絵文字は複数のコードポイントだが、1 字として数える。
+        _ = try MCPEventPatch.makeCreateDraft(create(title: long(1_000, "👨‍👩‍👧")), calendar: calendar)
+        #expect(failure { _ = try MCPEventPatch.makeCreateDraft(create(title: long(1_001, "👨‍👩‍👧")), calendar: calendar) } != nil)
+    }
+
+    @Test("断る文は、項目名と上限を伝える")
+    func tooLongMessage() {
+        // 数字は桁区切り付きで出る(1,000)。
+        #expect(MCPMessages.tooLong("title", limit: 1_000) == "title は 1,000 文字以内で指定してください")
+        #expect(MCPMessages.tooLong("notes", limit: 100_000) == "notes は 100,000 文字以内で指定してください")
+    }
+
+    @Test("変更: 渡していない項目が上限を超えていても断らない")
+    func updateIgnoresUnspecifiedFields() throws {
+        let heavy = makeEvent("元", TestDate.make(2026, 12, 3, 15), TestDate.make(2026, 12, 3, 16), notes: long(200_000, "x"))
+        let draft = try MCPEventPatch.makeUpdateDraft(update(title: "新しい"), current: heavy, calendar: calendar)
+        #expect(draft.title == "新しい")
+        #expect(draft.notes.count == 200_000)
+    }
 }

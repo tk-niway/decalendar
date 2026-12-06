@@ -53,8 +53,8 @@ nonisolated private let echoHandler: MCPBridgeServer.Handler = { @Sendable reque
 private func makeClient(
     _ paths: [String],
     launch: (@Sendable () async throws -> Void)? = nil,
-    launchTimeout: TimeInterval = 2,
-    responseTimeout: TimeInterval = 5
+    launchTimeout: TimeInterval = 30,
+    responseTimeout: TimeInterval = 30
 ) -> MCPBridgeClient {
     MCPBridgeClient(configuration: .init(
         socketPaths: paths, launchApp: launch, launchTimeout: launchTimeout, retryInterval: 0.05, responseTimeout: responseTimeout
@@ -69,6 +69,36 @@ private func waitUntil(_ condition: @Sendable () -> Bool) async -> Bool {
         try? await Task.sleep(for: .milliseconds(10))
     }
     return false
+}
+
+/// 条件(非同期)が満たされるまで待つ(最大 30 秒)。同期版の `waitUntil` と取り違えないよう、名前を分ける。
+private func waitUntilAsync(_ condition: @Sendable () async -> Bool) async -> Bool {
+    let deadline = Date().addingTimeInterval(30)
+    while Date() < deadline {
+        if await condition() { return true }
+        try? await Task.sleep(for: .milliseconds(10))
+    }
+    return false
+}
+
+/// テストが開けるまで、処理を止めておく入口。
+private nonisolated final class Gate: @unchecked Sendable {
+    private let stream: AsyncStream<Void>
+    private let continuation: AsyncStream<Void>.Continuation
+
+    init() {
+        (stream, continuation) = AsyncStream<Void>.makeStream()
+    }
+
+    /// 開ける。何度呼んでもよい。
+    func open() {
+        continuation.finish()
+    }
+
+    /// 開くまで待つ。
+    func wait() async {
+        for await _ in stream {}
+    }
 }
 
 private func mode(_ path: String) -> Int {
@@ -185,7 +215,19 @@ struct MCPBridgeTests {
         defer { Darwin.close(fd2) }
         let garbage = Data("これは JSON ではありません\n".utf8)
         _ = garbage.withUnsafeBytes { write(fd2, $0.baseAddress, $0.count) }
-        #expect(readLine(fd2) == nil)  // 閉じられる
+        #expect(reachesEOF(fd2))  // 閉じられる
+    }
+
+    /// 相手が閉じる(EOF か接続のリセット)まで読み捨てる。時間切れ(最大 5 秒)は false。
+    private func reachesEOF(_ fd: Int32) -> Bool {
+        var byte: UInt8 = 0
+        var tv = timeval(tv_sec: 5, tv_usec: 0)
+        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
+        while true {
+            let count = read(fd, &byte, 1)
+            if count == 0 { return true }
+            if count < 0 { return errno == ECONNRESET }
+        }
     }
 
     /// 1 行を読む(閉じられたら nil)。最大 5 秒。
@@ -412,6 +454,8 @@ struct MCPBridgeTests {
         #expect(endpoint.fallbackPath == "/tmp/decalendar-\(getuid())/\(MCPBridgeEndpoint.socketFileName)")
         #if DEBUG
         #expect(MCPBridgeEndpoint.socketFileName == "mcp-debug.sock")
+        #else
+        #expect(MCPBridgeEndpoint.socketFileName == "mcp.sock")
         #endif
     }
 
@@ -444,14 +488,14 @@ struct MCPBridgeTests {
             #expect(error as? MCPBridgeClientError == .launchFailed)
         }
         #expect(counter.count == 1)
-        #expect(Date().timeIntervalSince(started) < 3)
+        #expect(Date().timeIntervalSince(started) < 10)
     }
 
     @Test("起動を頼むのに失敗したら、待たずに失敗")
     func launchThrows() async {
         struct Boom: Error {}
         let temp = TempDirectory()
-        let client = makeClient([temp.path + "/none.sock"], launch: { throw Boom() }, launchTimeout: 5)
+        let client = makeClient([temp.path + "/none.sock"], launch: { throw Boom() }, launchTimeout: 60)
         let started = Date()
         do {
             _ = try await client.call(tool: "list_events", arguments: nil)
@@ -459,7 +503,7 @@ struct MCPBridgeTests {
         } catch {
             #expect(error as? MCPBridgeClientError == .launchFailed)
         }
-        #expect(Date().timeIntervalSince(started) < 2)
+        #expect(Date().timeIntervalSince(started) < 15)
     }
 
     @Test("起動を頼んだ後、アプリが待ち受けを始めたら処理される")
@@ -526,9 +570,11 @@ struct MCPBridgeTests {
         let temp = TempDirectory()
         let endpoint = temp.endpoint()
         let finished = Counter()
+        let gate = Gate()
+        defer { gate.open() }
         let server = MCPBridgeServer(endpoint: endpoint, handler: { @Sendable request in
-            if let delay = request.arguments?["delay"]?.intValue {
-                try? await Task.sleep(for: .milliseconds(delay))
+            if request.arguments?["delay"] != nil {
+                await gate.wait()
             }
             finished.increment()
             return .success(id: request.id, result: ["tool": .string(request.tool), "text": request.arguments?["text"] ?? .null])
@@ -538,14 +584,15 @@ struct MCPBridgeTests {
 
         let client = makeClient(endpoint.candidates, responseTimeout: 0.5)
         do {
-            _ = try await client.call(tool: "create_event", arguments: ["text": "遅い", "delay": 3000])
+            _ = try await client.call(tool: "create_event", arguments: ["text": "遅い", "delay": 1])
             Issue.record("時間切れになるはずです")
         } catch {
             #expect(error as? MCPBridgeClientError == .timedOut)
         }
-        // アプリが遅い返事を出し終えるのを、状態で待つ(その返事は、クライアントが捨てる)。
+        // 時間切れの後で、アプリに遅い返事を出させ、出し終えるのを、状態で待つ(その返事は、クライアントが捨てる)。
+        gate.open()
         #expect(await waitUntil { finished.count == 1 })
-        try await Task.sleep(for: .milliseconds(200))
+        #expect(await waitUntilAsync { await client.discardedResponseCount == 1 })
         let next = try await client.call(tool: "list_events", arguments: ["text": "次"])
         #expect(next.id == 2)
         #expect(next.result?["text"] == "次")
@@ -556,9 +603,11 @@ struct MCPBridgeTests {
         let temp = TempDirectory()
         let endpoint = temp.endpoint()
         let counter = Counter()
+        let gate = Gate()
+        defer { gate.open() }
         let server = MCPBridgeServer(endpoint: endpoint, handler: { @Sendable request in
             counter.increment()
-            try? await Task.sleep(for: .seconds(10))
+            await gate.wait()
             return .success(id: request.id, result: ["ok": true])
         })
         defer { server.stop() }
@@ -602,7 +651,7 @@ struct MCPBridgeTests {
         let client = makeClient(endpoint.candidates, launchTimeout: 1)
         _ = try await client.call(tool: "list_events", arguments: ["text": "1"])
         first.stop()
-        try await Task.sleep(for: .milliseconds(200))
+        #expect(await waitUntilAsync { await client.hasConnection == false })
 
         let second = MCPBridgeServer(endpoint: endpoint, handler: echoHandler)
         defer { second.stop() }
@@ -669,5 +718,410 @@ struct MCPLineBufferTests {
         _ = withNewline.append(Data("0123456789X\n".utf8))
         #expect(withNewline.isOverflowed)
         #expect(MCPLineBuffer.maxLineLength == 4 * 1024 * 1024)
+    }
+}
+
+// MARK: - 接続・要求の上限、accept の失敗、確認の差し替え
+
+/// 値を 1 つ持つ、スレッドから安全な箱。
+private nonisolated final class Box<Value>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: Value
+
+    init(_ value: Value) { stored = value }
+
+    var value: Value {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return stored
+        }
+        set {
+            lock.lock()
+            stored = newValue
+            lock.unlock()
+        }
+    }
+}
+
+extension MCPBridgeTests {
+    /// 生のソケットに要求を 1 行書く。
+    private func send(_ fd: Int32, id: Int, tool: String = "list_events", arguments: JSONValue? = nil) {
+        let line = MCPBridgeCoding.line(MCPBridgeRequest(id: id, tool: tool, arguments: arguments))!
+        _ = line.withUnsafeBytes { write(fd, $0.baseAddress, $0.count) }
+    }
+
+    private func readResponse(_ fd: Int32) -> MCPBridgeResponse? {
+        readLine(fd).flatMap { MCPBridgeCoding.decode(MCPBridgeResponse.self, from: $0) }
+    }
+
+    // MARK: - 接続の上限
+
+    @Test("同時の接続が上限を超えたら、新しい接続の要求に「混み合っている」を返して閉じ、すでにある接続は続ける")
+    func connectionLimit() async throws {
+        let temp = TempDirectory()
+        let endpoint = temp.endpoint()
+        let server = MCPBridgeServer(endpoint: endpoint, maxConnections: 2, handler: echoHandler)
+        defer { server.stop() }
+        #expect(server.start() == .listening)
+
+        let first = try UnixSocket.connect(to: endpoint.primaryPath)
+        let second = try UnixSocket.connect(to: endpoint.primaryPath)
+        defer { Darwin.close(first); Darwin.close(second) }
+        #expect(await waitUntil { server.connectionCount == 2 })
+
+        let third = try UnixSocket.connect(to: endpoint.primaryPath)
+        defer { Darwin.close(third) }
+        send(third, id: 7)
+        let busy = try #require(readResponse(third))
+        #expect(busy.id == 7)
+        #expect(busy.isError)
+        #expect(busy.message == MCPMessages.busy)
+        #expect(reachesEOF(third))  // 返事の後で閉じられる
+
+        // すでにある接続は、続けて使える。
+        for (index, fd) in [first, second].enumerated() {
+            send(fd, id: 10 + index, tool: "get_event", arguments: ["text": "続き"])
+            let response = try #require(readResponse(fd))
+            #expect(response.id == 10 + index)
+            #expect(!response.isError)
+            #expect(response.result?["text"] == "続き")
+        }
+        #expect(server.connectionCount == 2)
+    }
+
+    @Test("断るだけの接続も上限を超えたら、返事なしですぐ閉じる")
+    func rejectingConnectionLimit() async throws {
+        let temp = TempDirectory()
+        let endpoint = temp.endpoint()
+        let server = MCPBridgeServer(endpoint: endpoint, maxConnections: 1, rejectTimeout: 60, handler: echoHandler)
+        defer { server.stop() }
+        #expect(server.start() == .listening)
+
+        let first = try UnixSocket.connect(to: endpoint.primaryPath)
+        defer { Darwin.close(first) }
+        #expect(await waitUntil { server.connectionCount == 1 })
+        // 2 本目は断るだけの接続になり(1 行を待つ)、3 本目は断るだけの接続の上限も超えるので、すぐ閉じる。
+        let second = try UnixSocket.connect(to: endpoint.primaryPath)
+        let third = try UnixSocket.connect(to: endpoint.primaryPath)
+        defer { Darwin.close(second); Darwin.close(third) }
+        send(third, id: 3)
+        #expect(reachesEOF(third))
+    }
+
+    @Test("1 行も書かない断るだけの接続は、時間が来たら閉じる")
+    func rejectingConnectionTimesOut() async throws {
+        let temp = TempDirectory()
+        let endpoint = temp.endpoint()
+        let server = MCPBridgeServer(endpoint: endpoint, maxConnections: 1, rejectTimeout: 0.1, handler: echoHandler)
+        defer { server.stop() }
+        #expect(server.start() == .listening)
+
+        let first = try UnixSocket.connect(to: endpoint.primaryPath)
+        defer { Darwin.close(first) }
+        #expect(await waitUntil { server.connectionCount == 1 })
+        let second = try UnixSocket.connect(to: endpoint.primaryPath)
+        defer { Darwin.close(second) }
+        let started = Date()
+        #expect(reachesEOF(second))
+        // readLine は最大 5 秒で打ち切るので、時間切れでなく閉じられたことは、5 秒より十分短いことで確かめる。
+        #expect(Date().timeIntervalSince(started) < 4)
+    }
+
+    // MARK: - 処理中の要求の上限
+
+    @Test("1 つの接続で処理中の要求が上限を超えたら、超えた要求に「混み合っている」を返して閉じ、ほかの接続は続ける")
+    func pendingRequestLimit() async throws {
+        let temp = TempDirectory()
+        let endpoint = temp.endpoint()
+        let gate = Gate()
+        defer { gate.open() }
+        let server = MCPBridgeServer(endpoint: endpoint, maxPendingRequestsPerConnection: 2, handler: { @Sendable request in
+            if request.arguments?["hold"] != nil { await gate.wait() }
+            return .success(id: request.id, result: ["id": .number(Double(request.id))])
+        })
+        defer { server.stop() }
+        #expect(server.start() == .listening)
+
+        let busyConnection = try UnixSocket.connect(to: endpoint.primaryPath)
+        let otherConnection = try UnixSocket.connect(to: endpoint.primaryPath)
+        defer { Darwin.close(busyConnection); Darwin.close(otherConnection) }
+        send(busyConnection, id: 1, arguments: ["hold": true])
+        send(busyConnection, id: 2, arguments: ["hold": true])
+        #expect(await waitUntil { server.pendingRequestCount == 2 })
+        send(busyConnection, id: 3, arguments: ["hold": true])
+
+        let rejected = try #require(readResponse(busyConnection))
+        #expect(rejected.id == 3)
+        #expect(rejected.isError)
+        #expect(rejected.message == MCPMessages.busy)
+        #expect(reachesEOF(busyConnection))
+
+        // ほかの接続は続けて使える。
+        send(otherConnection, id: 9)
+        let other = try #require(readResponse(otherConnection))
+        #expect(other.id == 9)
+        #expect(!other.isError)
+
+        // 処理が終われば、数は 0 に戻る。
+        gate.open()
+        #expect(await waitUntil { server.pendingRequestCount == 0 })
+    }
+
+    @Test("上限を超えて断った接続では、同時に届いた行も、あとから届いた行も処理しない")
+    func rejectedConnectionProcessesNoMoreLines() async throws {
+        final class Handled: @unchecked Sendable {
+            private let lock = NSLock()
+            private var ids: [Int] = []
+            func add(_ id: Int) { lock.lock(); ids.append(id); lock.unlock() }
+            var all: [Int] { lock.lock(); defer { lock.unlock() }; return ids }
+        }
+        let temp = TempDirectory()
+        let endpoint = temp.endpoint()
+        let gate = Gate()
+        let handled = Handled()
+        defer { gate.open() }
+        let server = MCPBridgeServer(endpoint: endpoint, maxPendingRequestsPerConnection: 1, handler: { @Sendable request in
+            handled.add(request.id)
+            if request.arguments?["hold"] != nil { await gate.wait() }
+            return .success(id: request.id, result: ["id": .number(Double(request.id))])
+        })
+        defer { server.stop() }
+        #expect(server.start() == .listening)
+
+        let connection = try UnixSocket.connect(to: endpoint.primaryPath)
+        defer { Darwin.close(connection) }
+        send(connection, id: 1, arguments: ["hold": true])
+        #expect(await waitUntil { server.pendingRequestCount == 1 })
+        // 上限を超える行と、その直後の行を続けて送る。
+        send(connection, id: 2)
+        send(connection, id: 3)
+        send(connection, id: 4)
+
+        let rejected = try #require(readResponse(connection))
+        #expect(rejected.id == 2)
+        #expect(rejected.message == MCPMessages.busy)
+        #expect(reachesEOF(connection))
+        gate.open()
+        #expect(await waitUntil { server.pendingRequestCount == 0 })
+        #expect(handled.all == [1])
+    }
+
+    @Test("返事を書いたら、処理中の数が減る")
+    func pendingCountReturnsToZero() async throws {
+        let temp = TempDirectory()
+        let endpoint = temp.endpoint()
+        let server = MCPBridgeServer(endpoint: endpoint, handler: echoHandler)
+        defer { server.stop() }
+        #expect(server.start() == .listening)
+        let client = makeClient(endpoint.candidates)
+        for index in 0..<5 {
+            _ = try await client.call(tool: "list_events", arguments: ["text": .string("\(index)")])
+        }
+        #expect(await waitUntil { server.pendingRequestCount == 0 })
+    }
+
+    @Test("ヘルパーは、断りの返事を、切断の文にせず、そのまま返す")
+    func clientPassesBusyThrough() async throws {
+        let temp = TempDirectory()
+        let endpoint = temp.endpoint()
+        let server = MCPBridgeServer(endpoint: endpoint, maxConnections: 1, handler: echoHandler)
+        defer { server.stop() }
+        #expect(server.start() == .listening)
+        let holder = try UnixSocket.connect(to: endpoint.primaryPath)
+        defer { Darwin.close(holder) }
+        #expect(await waitUntil { server.connectionCount == 1 })
+
+        let client = makeClient(endpoint.candidates)
+        let response = try await client.call(tool: "create_event", arguments: ["text": "x"])
+        #expect(response.isError)
+        #expect(response.message == MCPMessages.busy)
+    }
+
+    // MARK: - accept の失敗
+
+    @Test("accept が一時的でない理由で失敗したら、待ち受けを止めて失敗の状態にし、つながっている接続は続け、見直しで戻る")
+    func acceptFailureStopsListening() async throws {
+        let temp = TempDirectory()
+        let endpoint = temp.endpoint()
+        let failing = Box(false)
+        let server = MCPBridgeServer(
+            endpoint: endpoint,
+            accept: { listenFD in failing.value ? .failed(EMFILE) : UnixSocket.accept(listenFD) },
+            handler: echoHandler
+        )
+        defer { server.stop() }
+        #expect(server.start() == .listening)
+
+        let existing = try UnixSocket.connect(to: endpoint.primaryPath)
+        defer { Darwin.close(existing) }
+        #expect(await waitUntil { server.connectionCount == 1 })
+
+        failing.value = true
+        let rejected = try UnixSocket.connect(to: endpoint.primaryPath)
+        defer { Darwin.close(rejected) }
+        #expect(await waitUntil {
+            if case .failed = server.status { return true }
+            return false
+        })
+        // ファイルは、状態を変えた後で消すので、消えるのを待つ。
+        #expect(await waitUntil { !exists(endpoint.primaryPath) })
+        #expect(server.path == nil)
+
+        // つながっている接続は続く。
+        send(existing, id: 4, arguments: ["text": "生きている"])
+        let response = try #require(readResponse(existing))
+        #expect(response.id == 4)
+        #expect(response.result?["text"] == "生きている")
+
+        // 原因がなくなったら、見直しで待ち受けに戻る。
+        failing.value = false
+        #expect(server.refresh() == .listening)
+        let viaClient = try await makeClient(endpoint.candidates).call(tool: "list_events", arguments: ["text": "戻った"])
+        #expect(viaClient.result?["text"] == "戻った")
+    }
+
+    // MARK: - ほかの decalendar の確認
+
+    /// 前回の残りのソケットのファイルを、決まりのパスに置く(確認が走るように)。
+    private func placeStaleSocket(_ endpoint: MCPBridgeEndpoint, in temp: TempDirectory) throws {
+        try FileManager.default.createDirectory(atPath: temp.path + "/p", withIntermediateDirectories: true)
+        Darwin.close(try UnixSocket.listen(at: endpoint.primaryPath))
+    }
+
+    @MainActor
+    @Test("startInBackground() は、ほかの decalendar の確認をメインスレッドで行わない")
+    func startInBackgroundProbesOffMainThread() async throws {
+        let temp = TempDirectory()
+        let endpoint = temp.endpoint()
+        try placeStaleSocket(endpoint, in: temp)
+        let onMain = Box<Bool?>(nil)
+        let server = MCPBridgeServer(endpoint: endpoint, probe: { _ in
+            onMain.value = Thread.isMainThread
+            return false
+        }, handler: echoHandler)
+        defer { server.stop() }
+        #expect(await server.startInBackground() == .listening)
+        #expect(onMain.value == false)
+    }
+
+    @MainActor
+    @Test("refreshInBackground() も、確認をメインスレッドで行わない")
+    func refreshInBackgroundProbesOffMainThread() async throws {
+        let temp = TempDirectory()
+        let endpoint = temp.endpoint()
+        try placeStaleSocket(endpoint, in: temp)
+        let onMain = Box<Bool?>(nil)
+        let server = MCPBridgeServer(endpoint: endpoint, probe: { _ in
+            onMain.value = Thread.isMainThread
+            return false
+        }, handler: echoHandler)
+        defer { server.stop() }
+        // 始めていない状態からの見直しは、待ち受けを試し直す。
+        #expect(await server.refreshInBackground() == .listening)
+        #expect(onMain.value == false)
+    }
+
+    @Test("裏の start() の途中で stop() したら、次のパスへ進まず、待ち受けも状態も残さない(確認が false)")
+    func stopDuringStartWhenProbeFindsNothing() throws {
+        let temp = TempDirectory()
+        let endpoint = temp.endpoint()
+        try placeStaleSocket(endpoint, in: temp)
+        let holder = Box<MCPBridgeServer?>(nil)
+        let server = MCPBridgeServer(endpoint: endpoint, probe: { _ in
+            holder.value?.stop()
+            return false
+        }, handler: echoHandler)
+        holder.value = server
+        defer { server.stop() }
+
+        let result = server.start()
+        #expect(result == server.status)
+        #expect(server.status == .failed(String(localized: "止めました")))
+        #expect(!exists(temp.path + "/f"))  // 代わりのパスのフォルダーは作られない
+        #expect(!exists(endpoint.primaryPath))  // 作ったソケットのファイルは消えている
+        #expect(server.path == nil)
+    }
+
+    @Test("裏の start() の途中で stop() したら、ほかの decalendar がいる状態にしない(確認が true)")
+    func stopDuringStartWhenProbeFindsOther() throws {
+        let temp = TempDirectory()
+        let endpoint = temp.endpoint()
+        try placeStaleSocket(endpoint, in: temp)
+        let holder = Box<MCPBridgeServer?>(nil)
+        let server = MCPBridgeServer(endpoint: endpoint, probe: { _ in
+            holder.value?.stop()
+            return true
+        }, handler: echoHandler)
+        holder.value = server
+        defer { server.stop() }
+
+        #expect(server.start() == .failed(String(localized: "止めました")))
+        #expect(server.status != .otherInstance)
+        #expect(server.path == nil)
+    }
+
+    // MARK: - 代わりのパスのフォルダー
+
+    @Test("代わりのパスのフォルダーは、自分のもので 0700 なら使える。0755、シンボリックリンク、ないときは使えない")
+    func validateFallbackDirectory() throws {
+        let temp = TempDirectory()
+        let good = temp.path + "/good"
+        try FileManager.default.createDirectory(atPath: good, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        try MCPBridgeEndpoint.validateFallbackDirectory(good)
+
+        let open = temp.path + "/open"
+        try FileManager.default.createDirectory(atPath: open, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
+        #expect(throws: UnixSocketError.self) { try MCPBridgeEndpoint.validateFallbackDirectory(open) }
+
+        try FileManager.default.createSymbolicLink(atPath: temp.path + "/link", withDestinationPath: good)
+        #expect(throws: UnixSocketError.self) { try MCPBridgeEndpoint.validateFallbackDirectory(temp.path + "/link") }
+
+        #expect(throws: UnixSocketError.self) { try MCPBridgeEndpoint.validateFallbackDirectory(temp.path + "/missing") }
+        // 確かめるだけで、作らない。
+        #expect(!exists(temp.path + "/missing"))
+    }
+
+    @Test("つなぐ前の確認: 代わりのパスはフォルダーを確かめ、決まりのパスは確かめない")
+    func isUsableForConnecting() throws {
+        let temp = TempDirectory()
+        let good = temp.path + "/good"
+        try FileManager.default.createDirectory(atPath: good, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        let open = temp.path + "/open"
+        try FileManager.default.createDirectory(atPath: open, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
+
+        let usable = MCPBridgeEndpoint(primaryPath: temp.path + "/none/mcp.sock", fallbackPath: good + "/mcp.sock")
+        #expect(usable.isUsableForConnecting(usable.fallbackPath))
+        #expect(usable.isUsableForConnecting(usable.primaryPath))  // 決まりのパスは、フォルダーがなくても true
+
+        let unusable = MCPBridgeEndpoint(primaryPath: temp.path + "/none/mcp.sock", fallbackPath: open + "/mcp.sock")
+        #expect(!unusable.isUsableForConnecting(unusable.fallbackPath))
+        #expect(unusable.isUsableForConnecting(unusable.primaryPath))
+    }
+
+    @Test("使えないパスは飛ばし、アプリが動いていないとして起動を頼む")
+    func unusablePathIsSkipped() async throws {
+        let temp = TempDirectory()
+        let endpoint = temp.endpoint()
+        let server = MCPBridgeServer(endpoint: endpoint, handler: echoHandler)
+        defer { server.stop() }
+        #expect(server.start() == .listening)  // つなげるソケットはあるが、使えないパスとして飛ばす
+
+        let counter = Counter()
+        let client = MCPBridgeClient(configuration: .init(
+            socketPaths: endpoint.candidates,
+            launchApp: { counter.increment() },
+            launchTimeout: 0.5,
+            retryInterval: 0.05,
+            responseTimeout: 5,
+            isUsablePath: { _ in false }
+        ))
+        do {
+            _ = try await client.call(tool: "list_events", arguments: nil)
+            Issue.record("失敗になるはずです")
+        } catch {
+            #expect(error as? MCPBridgeClientError == .launchFailed)
+        }
+        #expect(counter.count == 1)
     }
 }

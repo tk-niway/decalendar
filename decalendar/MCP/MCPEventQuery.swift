@@ -28,7 +28,7 @@ enum MCPEventQuery {
 
     /// タイトル、場所、メモのどれかに含まれる予定だけを残す。`keyword` が空(空白だけ)なら、すべて。
     /// 大文字小文字と全角半角は区別しない。濁点・半濁点は区別する。
-    static func filter(_ events: [CalendarEvent], keyword: String?) -> [CalendarEvent] {
+    static func filter<Item: MCPQueryable>(_ events: [Item], keyword: String?) -> [Item] {
         guard let keyword = normalizedKeyword(keyword) else { return events }
         return events.filter { matches($0, keyword: keyword) }
     }
@@ -39,7 +39,7 @@ enum MCPEventQuery {
     }
 
     /// 調べる順はタイトル → 場所 → メモ。前で合ったら、後は調べない(HTML のメモの変換は重い)。
-    static func matches(_ event: CalendarEvent, keyword: String) -> Bool {
+    static func matches(_ event: some MCPQueryable, keyword: String) -> Bool {
         let options: String.CompareOptions = [.caseInsensitive, .widthInsensitive]
         if event.editableTitle.range(of: keyword, options: options) != nil { return true }
         if let location = event.location, location.range(of: keyword, options: options) != nil { return true }
@@ -88,16 +88,16 @@ enum MCPEventQuery {
         }
     }
 
-    static func sorted(_ events: [CalendarEvent]) -> [CalendarEvent] {
-        events.map { (SortKey($0), $0) }
+    static func sorted<Item: MCPQueryable>(_ events: [Item]) -> [Item] {
+        events.map { ($0.sortKey, $0) }
             .sorted { $0.0 < $1.0 }
             .map(\.1)
     }
 
     // MARK: - ページ分け
 
-    struct Page {
-        let events: [CalendarEvent]
+    struct Page<Item> {
+        let events: [Item]
         /// 条件に合う予定の合計(続きを含む)。
         let totalCount: Int
         /// 続きがあるときの、続きを取るための印。
@@ -106,21 +106,21 @@ enum MCPEventQuery {
 
     /// 並べ済みの予定から、`cursor` の続きの `pageSize` 件を取る。
     /// - Parameter fingerprint: 条件(期間、カレンダー、キーワード)を表す文字。`cursor` を作ったときと違えば断る。
-    static func page(
-        of sortedEvents: [CalendarEvent],
+    static func page<Item: MCPQueryable>(
+        of sortedEvents: [Item],
         cursor: String?,
         fingerprint: String,
         limit: Int = pageSize
-    ) throws -> Page {
+    ) throws -> Page<Item> {
         var remaining = sortedEvents[...]
         if let cursor {
             let key = try Cursor.decode(cursor, fingerprint: fingerprint)
-            remaining = remaining.drop { !(key < SortKey($0)) }
+            remaining = remaining.drop { !(key < $0.sortKey) }
         }
         let items = Array(remaining.prefix(limit))
         var next: String?
         if remaining.count > limit, let last = items.last {
-            next = Cursor.encode(SortKey(last), fingerprint: fingerprint)
+            next = Cursor.encode(last.sortKey, fingerprint: fingerprint)
         }
         return Page(events: items, totalCount: sortedEvents.count, nextCursor: next)
     }
@@ -181,3 +181,17 @@ enum MCPEventQuery {
         }
     }
 }
+
+/// 絞り込みと並べ替えに使う項目。
+protocol MCPQueryable {
+    var editableTitle: String { get }
+    var location: String? { get }
+    var notes: String? { get }
+    var sortKey: MCPEventQuery.SortKey { get }
+}
+
+extension CalendarEvent: MCPQueryable {
+    var sortKey: MCPEventQuery.SortKey { .init(self) }
+}
+
+extension MCPEventCandidate: MCPQueryable {}

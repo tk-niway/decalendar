@@ -140,4 +140,29 @@ struct DateUtilTests {
         #expect(DateUtil.isSameDay(date(2026, 11, 24, 0, 0), date(2026, 11, 24, 23, 59, 59)))
         #expect(!DateUtil.isSameDay(date(2026, 11, 24, 23, 59, 59), date(2026, 11, 25)))
     }
+
+    // MARK: - 書式の使い回し
+
+    @Test("タイムゾーンが変わったら、書式を作り直し、新しいタイムゾーンで書く")
+    func formatterFollowsTimeZone() throws {
+        var cache = DateFormatterCache()
+        let tokyo = CalendarCache.make(timeZone: try #require(TimeZone(identifier: "Asia/Tokyo")))
+        let utc = CalendarCache.make(timeZone: try #require(TimeZone(identifier: "UTC")))
+        let instant = Date(timeIntervalSince1970: 0)  // UTC の 0:00
+
+        #expect(cache.formatter("HH:mm", language: .ja, calendar: tokyo).string(from: instant) == "09:00")
+        #expect(cache.formatter("HH:mm", language: .ja, calendar: utc).string(from: instant) == "00:00")
+        #expect(cache.buildCount == 2)
+    }
+
+    @Test("同じタイムゾーンなら作り直さない")
+    func formatterIsReusedInSameTimeZone() throws {
+        var cache = DateFormatterCache()
+        let tokyo = CalendarCache.make(timeZone: try #require(TimeZone(identifier: "Asia/Tokyo")))
+        for _ in 0..<10 {
+            _ = cache.formatter("HH:mm", language: .ja, calendar: tokyo)
+            _ = cache.formatter("H:mm", language: .ja, calendar: tokyo)
+        }
+        #expect(cache.buildCount == 2)
+    }
 }

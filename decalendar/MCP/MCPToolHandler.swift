@@ -84,17 +84,19 @@ final class MCPToolHandler {
             guard calendarIDs.allSatisfy(known.contains) else { throw MCPFailure(MCPMessages.calendarNotFound) }
         }
 
-        let events = source.mcpEvents(start: period.start, end: period.end, calendarIDs: calendarIDs)
-        let sorted = MCPEventQuery.sorted(MCPEventQuery.filter(events, keyword: args.keyword))
+        let candidates = source.mcpEvents(start: period.start, end: period.end, calendarIDs: calendarIDs)
+        let sorted = MCPEventQuery.sorted(MCPEventQuery.filter(candidates, keyword: args.keyword))
         let fingerprint = MCPEventQuery.fingerprint(period: period, calendarIDs: calendarIDs, keyword: args.keyword)
         let page = try MCPEventQuery.page(of: sorted, cursor: args.cursor, fingerprint: fingerprint)
+        // 返す分だけを `CalendarEvent` にする。
+        let events = page.events.compactMap { $0.makeEvent() }
 
         var titles: [String: JSONValue] = [:]
-        for event in page.events { titles[event.calendarID] = .string(event.calendarTitle) }
+        for event in events { titles[event.calendarID] = .string(event.calendarTitle) }
         var result: [String: JSONValue] = [
             "calendars": .object(titles),
-            "events": .array(page.events.map { MCPEventJSON.listItem($0, calendar: calendar) }),
-            "count": .number(Double(page.events.count)),
+            "events": .array(events.map { MCPEventJSON.listItem($0, calendar: calendar) }),
+            "count": .number(Double(events.count)),
             "total_count": .number(Double(page.totalCount)),
         ]
         if let next = page.nextCursor {

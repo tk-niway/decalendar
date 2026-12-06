@@ -120,7 +120,7 @@ private struct EventDetailView: View {
             if event.attendance.count > 0 {
                 AttendeeSectionView(attendance: event.attendance, isExpanded: $isAttendeesExpanded)
             }
-            if let notes = event.notes.map({ NoteText.plain($0) }), !notes.isEmpty {
+            if let notes = event.notes.map({ NoteText.cachedPlain($0) }), !notes.isEmpty {
                 HeightLimitedScrollView(maxHeight: 160) {
                     Text(notes)
                         .textSelection(.enabled)

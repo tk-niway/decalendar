@@ -58,6 +58,8 @@ final class AppModel {
 
     /// AI クライアントからの接続を受けるサーバーと、要求の処理(F12)。
     @ObservationIgnored private var mcpServer: MCPBridgeServer?
+    /// 待ち受けの確認(裏で行う)の途中か。毎分の見直しが重ならないようにする。
+    @ObservationIgnored private var isCheckingMCP = false
     @ObservationIgnored private var mcpToolHandler: MCPToolHandler?
     /// 待ち受けの状態。設定画面の「AI 連携」に、待ち受け中以外のときだけ出す。
     private(set) var mcpStatus: MCPBridgeServer.Status = .listening
@@ -130,15 +132,27 @@ final class AppModel {
             await handler.handle(request)
         }
         mcpServer = server
-        mcpStatus = server.start()
+        // ほかの decalendar が待ち受けているかの確認は、メインスレッドを止めないよう、裏で行う。
+        isCheckingMCP = true
+        Task { [weak self] in
+            let status = await server.startInBackground()
+            guard let self else { return }
+            isCheckingMCP = false
+            if status != mcpStatus { mcpStatus = status }
+        }
     }
 
     /// 毎分の見直し。「ほかの decalendar が受け持っている」「失敗」のときは試し直し(受け持っていた方が終了したら、引き継ぐ)、
     /// 待ち受け中でもソケットのファイルが消えた・置き換わったときは作り直す。
     private func retryMCPIfNeeded() {
-        guard let mcpServer else { return }
-        let status = mcpServer.refresh()
-        if status != mcpStatus { mcpStatus = status }
+        guard let mcpServer, !isCheckingMCP else { return }
+        isCheckingMCP = true
+        Task { [weak self] in
+            let status = await mcpServer.refreshInBackground()
+            guard let self else { return }
+            isCheckingMCP = false
+            if status != mcpStatus { mcpStatus = status }
+        }
     }
 
     /// 終了時に待ち受けを止め、ソケットのファイルを消す。
@@ -192,7 +206,7 @@ final class AppModel {
     /// 表示中の各画面が必要とする期間の予定を読み込み直す。期間が前回と同じなら読み直さない。
     /// `force` が true のときは、期間が同じでも読み直す(日付やタイムゾーンが変わったとき)。
     func reloadEvents(force: Bool = false) {
-        store.reloadIfNeeded(range: requiredRange, force: force)
+        store.reloadIfNeeded(ranges: requiredRanges, force: force)
     }
 
     private func reloadEventsIfNotSuspended() {
@@ -404,17 +418,9 @@ final class AppModel {
         }
     }
 
-    /// メインカレンダー、ミニカレンダー、今後の予定一覧をすべて含む期間。
-    private var requiredRange: DateInterval {
-        let focusGrid = DateUtil.monthGrid(containing: focusDate)
-        let miniGrid = DateUtil.monthGrid(containing: miniMonthDate)
-        let start = min(focusGrid.first!, miniGrid.first!, today)
-        let end = max(
-            DateUtil.addDays(focusGrid.last!, 1),
-            DateUtil.addDays(miniGrid.last!, 1),
-            DateUtil.addDays(today, AppSettings.upcomingDaysRange.upperBound + 1)
-        )
-        return DateInterval(start: start, end: end)
+    /// メインカレンダー、ミニカレンダー、今後の予定一覧の、それぞれが必要とする期間(重なる期間はまとめてある)。
+    private var requiredRanges: [DateInterval] {
+        EventLoadRanges.make(focusDate: focusDate, miniMonthDate: miniMonthDate, today: today)
     }
 
     // MARK: - 月送り・週送り
@@ -620,7 +626,8 @@ final class AppModel {
         })
         tasks.append(Task { [weak self] in
             for await _ in NSWorkspace.shared.notificationCenter.notifications(named: NSWorkspace.didWakeNotification) {
-                self?.tick()
+                // スリープの間に届かなかった変更を取り込むため、同じ日でも読み直す。
+                self?.tick(forceReload: true)
             }
         })
         // タイムゾーンが変わったら、日付と、日ごとの予定を新しいタイムゾーンで作り直す。
@@ -633,7 +640,8 @@ final class AppModel {
         tasks.append(Task { [weak self] in
             while !Task.isCancelled {
                 let untilNextMinute = 60 - Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 60)
-                try? await Task.sleep(for: .seconds(untilNextMinute + 0.05))
+                // 分の表示は最大 1 秒遅れてよい(システムがほかの処理とまとめて起こせるようにする)。
+                try? await Task.sleep(for: .seconds(untilNextMinute + 0.05), tolerance: .seconds(1))
                 self?.tick()
             }
         })
@@ -651,9 +659,9 @@ final class AppModel {
         })
     }
 
-    /// 現在時刻を更新し、日付やタイムゾーンが変わっていれば、それに合わせて読み直す。
+    /// 現在時刻を更新し、日付やタイムゾーンが変わっていれば、それに合わせて読み直す。`forceReload` が true なら、同じ日でも読み直す。
     /// `date` はテストから時刻を渡すためのもの。
-    func tick(at date: Date = Date()) {
+    func tick(at date: Date = Date(), forceReload: Bool = false) {
         // 前回の今日を、今のタイムゾーンで数え直す(タイムゾーンだけが変わったときに、今日へ戻さないため)。
         let previousDay = DateUtil.startOfDay(now)
         now = date
@@ -666,8 +674,8 @@ final class AppModel {
         retryMCPIfNeeded()
         if newToday != previousDay {
             goToToday()  // 読み直しは 1 回
-        } else if zoneChanged {
-            reloadEvents(force: true)  // 索引と祝日を、新しいタイムゾーンで作り直す
+        } else if zoneChanged || forceReload {
+            reloadEvents(force: true)  // 索引と祝日を作り直す。スリープの間の変更通知を取りこぼしていても、最新にする
         }
     }
 }

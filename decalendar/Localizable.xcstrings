@@ -113,6 +113,34 @@
         }
       }
     },
+    "%@ が混み合っているため、この要求は処理しませんでした。予定は変わっていません。少し待ってから、もう一度試してください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is busy and didn't process this request. No events were changed. Wait a moment, then try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ が混み合っているため、この要求は処理しませんでした。予定は変わっていません。少し待ってから、もう一度試してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 正忙，未处理此请求。日程没有更改。请稍后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 正忙碌，未處理此請求。行程沒有更改。請稍後再試一次。"
+          }
+        }
+      }
+    },
     "%@ と decalendar-mcp の版が合いません。AI クライアントを再起動してください" : {
       "localizations" : {
         "en" : {
@@ -389,6 +417,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 的設定不允許 AI 更改行程。請在 設定 → AI 整合 中允許。"
+          }
+        }
+      }
+    },
+    "%@ は %lld 文字以内で指定してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ must be %2$lld characters or fewer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ は %2$lld 文字以内で指定してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 不能超过 %2$lld 个字符。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 不能超過 %2$lld 個字元。"
           }
         }
       }

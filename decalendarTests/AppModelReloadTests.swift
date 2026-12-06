@@ -99,9 +99,9 @@ struct AppModelReloadTests {
     func goToTodayReloadsOnceWithSameRange() {
         let f = Fixture()
         defer { f.cleanUp() }
-        let rangeBefore = f.model.store.lastRange
+        let rangeBefore = f.model.store.lastRanges
         f.model.goToToday()
-        #expect(f.model.store.lastRange == rangeBefore)
+        #expect(f.model.store.lastRanges == rangeBefore)
         #expect(f.reloadCount == 1)
     }
 
@@ -111,6 +111,38 @@ struct AppModelReloadTests {
         defer { f.cleanUp() }
         f.model.tick(at: TestDate.make(2026, 11, 25, 0, 0, 5))
         f.model.tick(at: TestDate.make(2026, 11, 25, 0, 1))
+        #expect(f.reloadCount == 1)
+    }
+
+    @Test("4 年を超えて離れた月へ送っても、読み直しは 1 回で、読み込む各期間は 4 年より短い")
+    func farMonthReloadsOnceWithShortRanges() throws {
+        let f = Fixture()
+        defer { f.cleanUp() }
+        f.model.focusDate = TestDate.make(2035, 6, 10)
+        #expect(f.reloadCount == 1)
+        let ranges = try #require(f.model.store.lastRanges)
+        #expect(ranges.count == 2)
+        for range in ranges {
+            #expect(range.duration < 4 * 365 * 86_400)
+        }
+        #expect(ranges.contains { $0.contains(TestDate.make(2035, 6, 10)) })
+    }
+
+    // MARK: - スリープからの復帰
+
+    @Test("同じ日のスリープからの復帰では、1 回読み直す")
+    func wakeOnSameDayReloadsOnce() {
+        let f = Fixture()
+        defer { f.cleanUp() }
+        f.model.tick(at: at(12), forceReload: true)
+        #expect(f.reloadCount == 1)
+    }
+
+    @Test("翌日のスリープからの復帰でも、読み直しは 1 回")
+    func wakeOnNextDayReloadsOnce() {
+        let f = Fixture()
+        defer { f.cleanUp() }
+        f.model.tick(at: TestDate.make(2026, 11, 25, 0, 0, 5), forceReload: true)
         #expect(f.reloadCount == 1)
     }
 }

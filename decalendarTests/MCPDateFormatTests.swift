@@ -133,4 +133,30 @@ struct MCPDateFormatTests {
         #expect(text.range(of: #"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$"#, options: .regularExpression) != nil)
         #expect(text.hasPrefix("2026-"))
     }
+
+    @Test("同じ書式とタイムゾーンでは、書式を作り直さない")
+    func formatterIsReused() {
+        let date = utc(2026, 12, 3, 6)
+        _ = MCPDateFormat.string(from: date, timeZone: zone("Asia/Tokyo"))
+        let before = MCPDateFormat.formatterBuildCount
+        for _ in 0..<50 {
+            _ = MCPDateFormat.string(from: date, timeZone: zone("Asia/Tokyo"))
+        }
+        #expect(MCPDateFormat.formatterBuildCount == before)
+    }
+
+    @Test("タイムゾーンが違えば別の結果になり、同じタイムゾーンなら何度でも同じ結果になる")
+    func formatterPerTimeZone() {
+        let date = utc(2026, 12, 3, 6)
+        let expected = [
+            ("Asia/Tokyo", "2026-12-03T15:00:00+09:00"),
+            ("Pacific/Chatham", "2026-12-03T19:45:00+13:45"),
+            ("America/New_York", "2026-12-03T01:00:00-05:00"),
+            ("UTC", "2026-12-03T06:00:00Z"),
+        ]
+        // 順を入れ替えながら 2 周する(使い回した書式が、別のタイムゾーンの結果を返さないこと)。
+        for (id, text) in expected + expected.reversed() {
+            #expect(MCPDateFormat.string(from: date, timeZone: zone(id)) == text, "\(id)")
+        }
+    }
 }

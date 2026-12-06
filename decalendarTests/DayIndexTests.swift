@@ -178,11 +178,15 @@ struct DayIndexTests {
     // MARK: - 基準の実装との突き合わせ
 
     /// 索引を使う前の `AppModel.events(on:for:)` の絞り込みと並べ替え。
+    /// 長さ 0 の予定は、開始の日に出す(0:00 ちょうどでも、その日に入る)。
     private func referenceEvents(_ events: [CalendarEvent], on day: Date, hidden: Set<String>) -> [CalendarEvent] {
         let start = calendar.startOfDay(for: day)
         let end = calendar.date(byAdding: .day, value: 1, to: start)!
         return events
-            .filter { !hidden.contains($0.calendarID) && $0.startDate < end && $0.endDate > start }
+            .filter {
+                let eventEnd = $0.endDate > $0.startDate ? $0.endDate : $0.startDate.addingTimeInterval(1)
+                return !hidden.contains($0.calendarID) && $0.startDate < end && eventEnd > start
+            }
             .sorted { lhs, rhs in
                 if lhs.isAllDay != rhs.isAllDay { return lhs.isAllDay }
                 if lhs.startDate != rhs.startDate { return lhs.startDate < rhs.startDate }
@@ -254,5 +258,70 @@ struct DayIndexTests {
         }
         #expect(titles(index.events(on: shifted(3), hiddenCalendarIDs: [])).isEmpty)
         #expect(titles(index.events(on: shifted(-2), hiddenCalendarIDs: [])).isEmpty)
+    }
+}
+
+// MARK: - 期間が複数のとき、長さ 0 の予定
+
+extension DayIndexTests {
+    private func makeIndex(_ events: [CalendarEvent], ranges: [DateInterval]) -> DayIndex {
+        DayIndex(events: events, holidays: [], ranges: ranges, calendar: calendar)
+    }
+
+    /// 11/1〜11/8 と 11/20〜11/28(終わりを含まない)。間の日は読み込まない。
+    private var twoRanges: [DateInterval] {
+        [
+            DateInterval(start: day(1), end: day(8)),
+            DateInterval(start: day(20), end: day(28)),
+        ]
+    }
+
+    @Test("期間が 2 つのとき、間の日には入れない")
+    func skipsDaysBetweenRanges() {
+        let event = makeEvent("長い", TestDate.make(2026, 11, 5, 10), TestDate.make(2026, 11, 22, 10))
+        let index = makeIndex([event], ranges: twoRanges)
+        for d in 1...30 {
+            let expected = (5...7).contains(d) || (20...22).contains(d)
+            #expect(titles(index.events(on: day(d), hiddenCalendarIDs: [])) == (expected ? ["長い"] : []), "11/\(d)")
+        }
+    }
+
+    @Test("2 つの期間にまたがる予定は、両方の期間の日に 1 回ずつ入る")
+    func eventAcrossTwoRanges() {
+        let event = makeEvent("またぐ", TestDate.make(2026, 11, 7, 20), TestDate.make(2026, 11, 20, 9))
+        let index = makeIndex([event], ranges: twoRanges)
+        #expect(index.events(on: day(7), hiddenCalendarIDs: []).count == 1)
+        #expect(index.events(on: day(8), hiddenCalendarIDs: []).isEmpty)
+        #expect(index.events(on: day(19), hiddenCalendarIDs: []).isEmpty)
+        #expect(index.events(on: day(20), hiddenCalendarIDs: []).count == 1)
+    }
+
+    @Test("重なる期間を渡しても、同じ日に 2 回入れない")
+    func overlappingRangesDoNotDuplicate() {
+        let overlapping = [
+            DateInterval(start: day(1), end: day(10)),
+            DateInterval(start: day(5), end: day(15)),
+        ]
+        let event = makeEvent("重なり", TestDate.make(2026, 11, 8, 10), TestDate.make(2026, 11, 12, 10))
+        let index = makeIndex([event], ranges: overlapping)
+        for d in 8...12 {
+            #expect(index.events(on: day(d), hiddenCalendarIDs: []).count == 1, "11/\(d)")
+        }
+    }
+
+    @Test("開始と終了が 0:00 の長さ 0 の予定は、その日に出る。翌日には出ない")
+    func zeroLengthAtMidnight() {
+        let event = makeEvent("0 時の点", day(10), day(10))
+        let index = makeIndex([event])
+        #expect(titles(index.events(on: day(10), hiddenCalendarIDs: [])) == ["0 時の点"])
+        #expect(index.events(on: day(9), hiddenCalendarIDs: []).isEmpty)
+        #expect(index.events(on: day(11), hiddenCalendarIDs: []).isEmpty)
+    }
+
+    @Test("期間の先頭の日の 0:00 の長さ 0 の予定も、その日に出る")
+    func zeroLengthAtRangeStart() {
+        let event = makeEvent("先頭の点", day(1), day(1))
+        let index = makeIndex([event])
+        #expect(titles(index.events(on: day(1), hiddenCalendarIDs: [])) == ["先頭の点"])
     }
 }

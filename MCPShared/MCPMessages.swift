@@ -55,6 +55,9 @@ nonisolated enum MCPMessages {
     static var allDayOffNeedsTimes: String { String(localized: "終日をオフにするときは、start と end を日時で指定してください") }
     static var noChanges: String { String(localized: "変える項目を指定してください") }
     static var scopeRequired: String { String(localized: "繰り返しの予定です。scope に this_event(この予定のみ)か future_events(これ以降すべて)を指定してください") }
+    static func tooLong(_ field: String, limit: Int) -> String {
+        String(localized: "\(field) は \(limit) 文字以内で指定してください")
+    }
     static var titleBlank: String { String(localized: "タイトルを入れてください") }
     static var periodInverted: String { String(localized: "期間の終了は開始より後にしてください") }
     static var periodTooLong: String { String(localized: "期間は 366 日以内にしてください") }
@@ -65,6 +68,11 @@ nonisolated enum MCPMessages {
 
     static var versionMismatch: String {
         String(localized: "\(app) と decalendar-mcp の版が合いません。AI クライアントを再起動してください")
+    }
+
+    /// 混み合っていて、要求を処理しなかったとき(接続や処理中の要求の上限)。
+    static var busy: String {
+        String(localized: "\(app) が混み合っているため、この要求は処理しませんでした。予定は変わっていません。少し待ってから、もう一度試してください。")
     }
 
     // `decalendar-mcp` が使う文。`bundle` は、ヘルパーが選んだ言語の `.lproj`(アプリの中では `.main`)。

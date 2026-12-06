@@ -37,34 +37,46 @@ struct CalendarStoreReloadTests {
     @Test("初回は読む")
     func firstLoadReloads() async {
         let f = Fixture()
-        f.store.reloadIfNeeded(range: range)
+        f.store.reloadIfNeeded(ranges: [range])
         #expect(f.reloadCount == 1)
-        #expect(f.store.lastRange == range)
+        #expect(f.store.lastRanges == [range])
     }
 
     @Test("同じ期間は読まない。読まなかったときは onEventsReload も呼ばない")
     func sameRangeDoesNotReload() async {
         let f = Fixture()
-        f.store.reloadIfNeeded(range: range)
-        f.store.reloadIfNeeded(range: range)
-        f.store.reloadIfNeeded(range: range)
+        f.store.reloadIfNeeded(ranges: [range])
+        f.store.reloadIfNeeded(ranges: [range])
+        f.store.reloadIfNeeded(ranges: [range])
         #expect(f.reloadCount == 1)
     }
 
     @Test("期間が違えば読む")
     func differentRangeReloads() async {
         let f = Fixture()
-        f.store.reloadIfNeeded(range: range)
-        f.store.reloadIfNeeded(range: otherRange)
+        f.store.reloadIfNeeded(ranges: [range])
+        f.store.reloadIfNeeded(ranges: [otherRange])
         #expect(f.reloadCount == 2)
-        #expect(f.store.lastRange == otherRange)
+        #expect(f.store.lastRanges == [otherRange])
+    }
+
+    @Test("期間の配列が同じなら読まない。1 つでも違えば読む")
+    func rangesCompareAsArray() async {
+        let f = Fixture()
+        f.store.reloadIfNeeded(ranges: [range, otherRange])
+        f.store.reloadIfNeeded(ranges: [range, otherRange])
+        #expect(f.reloadCount == 1)
+        let third = DateInterval(start: TestDate.make(2027, 3, 1), end: TestDate.make(2027, 4, 1))
+        f.store.reloadIfNeeded(ranges: [range, third])
+        #expect(f.reloadCount == 2)
+        #expect(f.store.lastRanges == [range, third])
     }
 
     @Test("force が true なら、同じ期間でも読む")
     func forceReloads() async {
         let f = Fixture()
-        f.store.reloadIfNeeded(range: range)
-        f.store.reloadIfNeeded(range: range, force: true)
+        f.store.reloadIfNeeded(ranges: [range])
+        f.store.reloadIfNeeded(ranges: [range], force: true)
         #expect(f.reloadCount == 2)
     }
 
@@ -73,7 +85,7 @@ struct CalendarStoreReloadTests {
     @Test("書き込みの成功の直後に、読み直しが 1 回")
     func commitReloadsOnce() async throws {
         let f = Fixture()
-        f.store.reload(range: range)
+        f.store.reload(ranges: [range])
         let before = f.reloadCount
         try f.store.commit {}
         #expect(f.reloadCount == before + 1)
@@ -82,7 +94,7 @@ struct CalendarStoreReloadTests {
     @Test("書き込みの直後に届く通知 1 件では、待ちを作らず、読み直しも増えない")
     func notificationAfterCommitIsIgnored() async throws {
         let f = Fixture()
-        f.store.reload(range: range)
+        f.store.reload(ranges: [range])
         try f.store.commit {}
         let before = f.reloadCount
         f.store.storeDidChange()
@@ -94,7 +106,7 @@ struct CalendarStoreReloadTests {
     @Test("もう一度通知が届くと(ほかのアプリの変更)、待ちの後に読み直しが 1 回増える")
     func secondNotificationReloadsAfterWait() async throws {
         let f = Fixture()
-        f.store.reload(range: range)
+        f.store.reload(ranges: [range])
         try f.store.commit {}
         f.store.storeDidChange()
         await f.settle()
@@ -112,7 +124,7 @@ struct CalendarStoreReloadTests {
     @Test("失敗する書き込みでは、読み直さず、権利も持たない(続く通知は読み直す)")
     func failedCommitKeepsNoRight() async {
         let f = Fixture()
-        f.store.reload(range: range)
+        f.store.reload(ranges: [range])
         let before = f.reloadCount
         #expect(throws: WriteFailure.self) {
             try f.store.commit { throw WriteFailure() }
@@ -130,10 +142,10 @@ struct CalendarStoreReloadTests {
     @Test("読み直しを行うと、待っていた通知の読み直しは取り消される")
     func reloadCancelsPendingNotification() async {
         let f = Fixture()
-        f.store.reload(range: range)
+        f.store.reload(ranges: [range])
         f.store.storeDidChange()
         await f.settle()
-        f.store.reload(range: otherRange)
+        f.store.reload(ranges: [otherRange])
         let before = f.reloadCount
         f.sleeper.finishNewest()
         for _ in 0..<20 { await Task.yield() }
