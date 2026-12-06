@@ -31,6 +31,20 @@ decalendar 是常驻菜单栏的应用，不会显示在 Dock 中。
 
 请在“系统设置”→“隐私与安全性”→“日历”中打开 decalendar。
 
+### 验证下载的 DMG（可选）
+
+要确认 DMG 没有损坏，请把同一个 Release 中的 `decalendar-<版本>.dmg.sha256` 下载到与 DMG 相同的文件夹，然后在该文件夹中（例如 `cd ~/Downloads`）运行：
+
+```bash
+shasum -a 256 -c decalendar-<版本>.dmg.sha256
+```
+
+要确认 DMG 是由本仓库的发布工作流构建的，请使用 [GitHub CLI](https://cli.github.com/) 在 DMG 所在的文件夹中运行。即使仓库是公开的，也需要先登录 GitHub（`gh auth login`）：
+
+```bash
+gh attestation verify decalendar-<版本>.dmg -R tk-niway/decalendar --signer-workflow tk-niway/decalendar/.github/workflows/release.yml
+```
+
 ## 更新
 
 发布新版本后，应用会自动检查并通知你。

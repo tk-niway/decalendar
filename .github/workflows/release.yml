@@ -74,6 +74,8 @@ jobs:
     environment: release
     permissions:
       contents: write
+      id-token: write # ビルドの証明に署名するための OIDC トークン
+      attestations: write # ビルドの証明を保存する
     env:
       TAG: ${{ github.ref_name }}
     steps:
@@ -136,6 +138,12 @@ jobs:
           SPARKLE_PUBLIC_ED_KEY: ${{ vars.SPARKLE_PUBLIC_ED_KEY }}
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
         run: scripts/release.sh "$VERSION"
+
+      # 公証とステープルが終わった DMG のビルドの証明を作る。失敗したら、次の公開に進まない。
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: build/release/decalendar-${{ env.VERSION }}.dmg
 
       - name: Publish GitHub Release
         env:
