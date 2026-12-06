@@ -80,6 +80,6 @@ struct HotKeyShortcut: Codable, Equatable {
     private static func label(for event: NSEvent) -> String {
         if let special = specialKeyLabels[Int(event.keyCode)] { return special }
         let characters = event.charactersIgnoringModifiers?.uppercased() ?? ""
-        return characters.isEmpty ? "キー\(event.keyCode)" : characters
+        return characters.isEmpty ? String(localized: "キー\(event.keyCode)") : characters
     }
 }

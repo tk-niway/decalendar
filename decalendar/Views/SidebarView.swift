@@ -99,7 +99,7 @@ private struct MiniCalendarView: View {
 
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(DateUtil.monthTitle(month))
+                Text(DateUtil.monthTitle(month, compact: true))
                     .appFont(.headline)
                 Spacer()
                 // 通常時は透明にして場所だけ取り、同じ位置にボタン用の小さなウインドウを重ねる。
@@ -108,7 +108,7 @@ private struct MiniCalendarView: View {
             }
             .frame(minHeight: 24 * scale)
 
-            WeekdayHeader(style: .caption2)
+            WeekdayHeader(style: .caption2, symbols: .narrow)
 
             VStack(spacing: 2) {
                 ForEach(0..<(days.count / 7), id: \.self) { week in
@@ -162,6 +162,8 @@ private struct UpcomingListView: View {
                         Text(header(for: section.date))
                             .appFont(.subheadline, weight: .semibold)
                             .foregroundStyle(DayStyle.color(for: section.date, isHoliday: section.holiday != nil))
+                            .lineLimit(1)
+                            .layoutPriority(1)
                         if let holiday = section.holiday {
                             Text(holiday)
                                 .appFont(.caption)
@@ -204,8 +206,8 @@ private struct UpcomingListView: View {
 
     private func header(for date: Date) -> String {
         switch DateUtil.calendar.dateComponents([.day], from: model.today, to: date).day {
-        case 0: "今日 \(DateUtil.dayHeader(date))"
-        case 1: "明日 \(DateUtil.dayHeader(date))"
+        case 0: String(localized: "今日 \(DateUtil.dayHeader(date))")
+        case 1: String(localized: "明日 \(DateUtil.dayHeader(date))")
         default: DateUtil.dayHeader(date)
         }
     }

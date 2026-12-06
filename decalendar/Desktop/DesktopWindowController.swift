@@ -23,26 +23,30 @@ final class DesktopWindowController: DesktopWindowControlling {
     private static let desktopLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) + 1)
     static let minimumSize = NSSize(width: 640, height: 420)
 
-    private enum Keys {
-        static let frame = "windowFrame"
-        static let displayID = "windowDisplayID"
-    }
-
     private let window: DesktopWindow
     private let floatingControls: FloatingControlsController
     private weak var model: AppModel?
     private var keyMonitor: Any?
     /// 予定の詳細・一覧・入力フォームのポップオーバー。
     private let eventPopover: EventPopoverController
+    /// 使い方の案内の吹き出し。
+    private let usageGuide: UsageGuidePanelController
+    /// 最前面表示の始まりと終わりの間、案内の吹き出しの置き直しを止める(モデルが案内の状態を更新してから、まとめて合わせる)。
+    private var suppressesUsageGuideSync = false
     /// 最前面表示中か。
     private var isInteracting = false
     /// OS の端のサイズ変更の途中か(使う人の操作として数える)。
     private var isLiveResizing = false
     private var frameObservers: [NSObjectProtocol] = []
+    /// 枠の変化の判定に使う状態(アプリ自身の変更の入れ子、覚えているモニターの構成)。
+    private var frameChangeTracker = FrameChangeTracker(
+        screenLayout: FrameChangeOrigin.ScreenLayout(screens: DesktopWindowController.placementScreens())
+    )
 
     init(model: AppModel) {
         self.model = model
         floatingControls = FloatingControlsController(model: model)
+        usageGuide = UsageGuidePanelController(model: model)
         window = DesktopWindow(
             contentRect: NSRect(origin: .zero, size: Self.minimumSize),
             styleMask: [.titled, .resizable, .fullSizeContentView, .nonactivatingPanel],
@@ -72,6 +76,16 @@ final class DesktopWindowController: DesktopWindowControlling {
         hostingView.sizingOptions = []
         window.contentView = hostingView
         eventPopover = EventPopoverController(model: model, positioningView: hostingView)
+        // 予定のポップオーバー・フォームと重なる間は、案内の吹き出しを薄くして、マウスを通す。
+        eventPopover.onWindowFrameChange = { [weak self] frame in
+            self?.usageGuide.setPopoverFrame(frame)
+        }
+        // このアプリのほかのウインドウ(設定画面など)とも重なるときは、同じように薄くする。
+        // 本体のカレンダーのウインドウと、その子のウインドウ(予定のポップオーバー)は除く。
+        usageGuide.isExcludedFromObstruction = { [weak self] other in
+            guard let self else { return true }
+            return other === window || other.parent === window || other === eventPopover.window
+        }
 
         applyDesktopMode()
         observeFrameChanges()
@@ -82,16 +96,26 @@ final class DesktopWindowController: DesktopWindowControlling {
     }
 
     /// ウインドウの枠の変化を、モデルに伝える。
-    /// 自前のドラッグ(setFrame)は使う人の操作としてモデルが数えるため、ここで使う人の操作とするのは OS の端のサイズ変更だけにする。
+    /// アプリ自身の変化と OS の変化(モニターの構成の変化)以外は、使う人の操作として伝える。
+    /// ウインドウ管理のアプリがアクセシビリティの機能で枠を変える場合も、ここに含まれる。
+    /// 自前のドラッグ(setFrame)は使う人の操作としてモデルが数えるため、通知のほうでは数えない。
+    /// アプリ自身の変化の判定は、通知が枠を変えた処理の中で同期に届くことを前提にする(queue を指定しない)。
     private func observeFrameChanges() {
         let center = NotificationCenter.default
         let frameChanged: (Notification) -> Void = { [weak self] _ in
             guard let self else { return }
-            model?.windowFrameDidChange(window.frame, byUser: isLiveResizing)
+            model?.windowFrameDidChange(window.frame, byUser: isUserFrameChange())
         }
         frameObservers = [
-            center.addObserver(forName: NSWindow.didMoveNotification, object: window, queue: .main, using: frameChanged),
-            center.addObserver(forName: NSWindow.didResizeNotification, object: window, queue: .main, using: frameChanged),
+            center.addObserver(forName: NSWindow.didMoveNotification, object: window, queue: nil, using: frameChanged),
+            center.addObserver(forName: NSWindow.didResizeNotification, object: window, queue: nil, using: frameChanged),
+            center.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: nil) { [weak self] _ in
+                guard let self else { return }
+                frameChangeTracker.screenParametersDidChange(
+                    layout: FrameChangeOrigin.ScreenLayout(screens: Self.placementScreens()),
+                    uptime: ProcessInfo.processInfo.systemUptime
+                )
+            },
             center.addObserver(forName: NSWindow.willStartLiveResizeNotification, object: window, queue: .main) { [weak self] _ in
                 self?.isLiveResizing = true
             },
@@ -109,15 +133,37 @@ final class DesktopWindowController: DesktopWindowControlling {
         ]
     }
 
+    /// 枠の変化が使う人の操作か。モニターの構成が前と違っていれば、覚え直す。
+    private func isUserFrameChange() -> Bool {
+        frameChangeTracker.isUserChange(
+            isLiveResizing: isLiveResizing,
+            layout: FrameChangeOrigin.ScreenLayout(screens: Self.placementScreens()),
+            uptime: ProcessInfo.processInfo.systemUptime
+        )
+    }
+
+    /// このアプリのコードが枠を変える処理を囲む。この間に届いた枠の通知は、アプリ自身の変化として扱う。
+    private func performOwnChange<T>(_ body: () -> T) -> T {
+        frameChangeTracker.beginOwnChange()
+        defer { frameChangeTracker.endOwnChange() }
+        return body()
+    }
+
     func show() {
-        applySavedOrInitialPlacement()
-        window.orderFrontRegardless()
+        performOwnChange {
+            applySavedOrInitialPlacement()
+            window.orderFrontRegardless()
+        }
     }
 
     // MARK: - 最前面表示
 
     /// カレンダーを最前面に出し、全体を操作できるようにする。
     func beginInteraction() {
+        frameChangeTracker.beginOwnChange()
+        defer { frameChangeTracker.endOwnChange() }
+        suppressesUsageGuideSync = true
+        defer { suppressesUsageGuideSync = false }
         isInteracting = true
         // 操作できる間は、本体に描いたボタンを使う。
         floatingControls.setVisible(false, windowFrame: window.frame)
@@ -158,6 +204,10 @@ final class DesktopWindowController: DesktopWindowControlling {
     /// 保存できたら true。保存しなかった・できなかったときは、保存した配置を当てはめて false を返す。
     @discardableResult
     func endInteraction(keepingPlacement: Bool) -> Bool {
+        frameChangeTracker.beginOwnChange()
+        defer { frameChangeTracker.endOwnChange() }
+        suppressesUsageGuideSync = true
+        defer { suppressesUsageGuideSync = false }
         isInteracting = false
         isLiveResizing = false
         if let keyMonitor {
@@ -185,6 +235,19 @@ final class DesktopWindowController: DesktopWindowControlling {
         window.level = Self.desktopLevel
         // 通常時はクリックを受け付けず、すべてデスクトップに届ける(月送りのボタンは、表示する設定のとき別ウインドウで受け取る)。
         window.ignoresMouseEvents = true
+    }
+
+    // MARK: - 使い方の案内
+
+    /// `AppModel.usageGuide` に合わせて、吹き出しを出す・置き直す・隠す。
+    func syncUsageGuide() {
+        // 案内をしていなくて、吹き出しも出ていないときは、何もしない。
+        guard model?.usageGuide.isRunning == true || usageGuide.isShown else { return }
+        usageGuide.sync(
+            calendarFrame: window.frame,
+            isPeeking: model?.isPeeking ?? false,
+            screens: Self.placementScreens()
+        )
     }
 
     // MARK: - 予定のポップオーバー
@@ -238,22 +301,25 @@ final class DesktopWindowController: DesktopWindowControlling {
     }
 
     func screensDidChange() {
+        // 最前面表示中は配置を動かさないが、吹き出しは今のモニターに合わせて置き直す。
+        syncUsageGuide()
         guard !isInteracting else { return }
         applySavedOrInitialPlacement()
     }
 
     /// 本体の枠を変え、ボタン用のウインドウの位置も合わせる。
     private func setWindowFrame(_ frame: NSRect) {
-        window.setFrame(frame, display: true)
+        performOwnChange { window.setFrame(frame, display: true) }
         floatingControls.layout(in: window.frame)
+        if !suppressesUsageGuideSync { syncUsageGuide() }
     }
 
     /// 保存した位置・サイズ・モニターを復元する。モニターがなければメインディスプレイ全面に表示する。
     private func applySavedOrInitialPlacement() {
         let defaults = UserDefaults.standard
         let frame = WindowPlacement.restoredFrame(
-            savedFrame: defaults.string(forKey: Keys.frame),
-            savedDisplayID: defaults.object(forKey: Keys.displayID) as? Int,
+            savedFrame: defaults.string(forKey: WindowPlacement.DefaultsKeys.frame),
+            savedDisplayID: defaults.object(forKey: WindowPlacement.DefaultsKeys.displayID) as? Int,
             screens: Self.placementScreens(),
             initialFrame: Self.initialFrame(),
             minimumSize: Self.minimumSize
@@ -264,8 +330,8 @@ final class DesktopWindowController: DesktopWindowControlling {
     /// 今の位置・サイズ・モニターを保存する。モニターが分からないときは何も書かずに false を返す。
     private func savePlacement() -> Bool {
         guard let displayID = window.screen?.displayID else { return false }
-        UserDefaults.standard.set(NSStringFromRect(window.frame), forKey: Keys.frame)
-        UserDefaults.standard.set(Int(displayID), forKey: Keys.displayID)
+        UserDefaults.standard.set(NSStringFromRect(window.frame), forKey: WindowPlacement.DefaultsKeys.frame)
+        UserDefaults.standard.set(Int(displayID), forKey: WindowPlacement.DefaultsKeys.displayID)
         return true
     }
 
@@ -278,7 +344,7 @@ final class DesktopWindowController: DesktopWindowControlling {
     }
 
     /// 接続しているモニター。先頭がメインディスプレイ。
-    private static func placementScreens() -> [WindowPlacement.Screen] {
+    static func placementScreens() -> [WindowPlacement.Screen] {
         NSScreen.screens.compactMap { screen in
             guard let displayID = screen.displayID else { return nil }
             return WindowPlacement.Screen(displayID: Int(displayID), frame: screen.frame, visibleFrame: screen.visibleFrame)

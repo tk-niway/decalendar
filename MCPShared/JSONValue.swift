@@ -24,7 +24,7 @@ nonisolated enum JSONValue: Codable, Hashable, Sendable {
         } else if let value = try? container.decode([String: JSONValue].self) {
             self = .object(value)
         } else {
-            throw DecodingError.dataCorruptedError(in: container, debugDescription: "JSON の値として読めません")
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Not readable as a JSON value")
         }
     }
 

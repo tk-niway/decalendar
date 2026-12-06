@@ -26,19 +26,23 @@ actor MCPBridgeClient {
         var retryInterval: TimeInterval = 0.2
         /// 返事を待つ秒数。
         var responseTimeout: TimeInterval = 30
+        /// つなぐ前の確認。false のパスは「アプリが動いていない」と同じに扱う(起動へ進む)。
+        var isUsablePath: @Sendable (String) -> Bool = { _ in true }
 
         init(
             socketPaths: [String],
             launchApp: (@Sendable () async throws -> Void)? = nil,
             launchTimeout: TimeInterval = 10,
             retryInterval: TimeInterval = 0.2,
-            responseTimeout: TimeInterval = 30
+            responseTimeout: TimeInterval = 30,
+            isUsablePath: @escaping @Sendable (String) -> Bool = { _ in true }
         ) {
             self.socketPaths = socketPaths
             self.launchApp = launchApp
             self.launchTimeout = launchTimeout
             self.retryInterval = retryInterval
             self.responseTimeout = responseTimeout
+            self.isUsablePath = isUsablePath
         }
     }
 
@@ -58,6 +62,11 @@ actor MCPBridgeClient {
     private let configuration: Configuration
     private var connection: Connection?
     private var connectTask: Task<Connection, Error>?
+
+    /// 今、つながっているか(テスト用)。
+    var hasConnection: Bool { connection != nil }
+    /// 待っている要求がなく、捨てた返事の数(テスト用)。
+    private(set) var discardedResponseCount = 0
 
     init(configuration: Configuration) {
         self.configuration = configuration
@@ -150,6 +159,8 @@ actor MCPBridgeClient {
     private func connectToApp() -> ConnectResult {
         var otherFailure: String?
         for path in configuration.socketPaths {
+            // 使えないパスは、アプリが動いていないのと同じに扱う(otherFailure に入れない)。
+            guard configuration.isUsablePath(path) else { continue }
             do {
                 return .connected(try UnixSocket.connect(to: path))
             } catch let error as UnixSocketError {
@@ -187,7 +198,10 @@ actor MCPBridgeClient {
     private func receive(_ line: Data, on connection: Connection) {
         guard let response = MCPBridgeCoding.decode(MCPBridgeResponse.self, from: line) else { return }
         // 時間切れの後に遅れて届いた返事は、待っている要求がないので捨てる。
-        guard let continuation = connection.pending.removeValue(forKey: response.id) else { return }
+        guard let continuation = connection.pending.removeValue(forKey: response.id) else {
+            discardedResponseCount += 1
+            return
+        }
         connection.timeouts.removeValue(forKey: response.id)?.cancel()
         continuation.resume(returning: response)
     }

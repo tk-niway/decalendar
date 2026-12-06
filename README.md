@@ -1,96 +1,187 @@
-# decalendar
+<p align="center">
+  <img src="docs/images/icon.png" width="256" alt="decalendar app icon">
+</p>
 
-Mac のデスクトップ(壁紙の上)にカレンダーを常に表示するメニューバーアプリです。
-カレンダーアプリを開かなくても、壁紙を見るだけで予定を確認できます。
+<h1 align="center">decalendar</h1>
 
-- macOS のカレンダーに登録済みのアカウント(iCloud、Google、Exchange など)の予定を表示します
-- 月表示・週表示、今後の予定一覧、ミニカレンダー
-- メニューバーに次の予定を表示し、会議 URL(Zoom、Google Meet、Teams、Webex)にワンクリックで参加
-- ホットキーでカレンダーを最前面に表示
-- 最前面に表示している間は、予定の作成・変更・削除ができます
-- AI クライアント(Claude Code、Claude Desktop、ChatGPT など)から、予定を確かめたり、作成・変更・削除したりできます(MCP)。初期状態ではオフです
+<p align="center">
+  Your calendar, right on your desktop.<br>
+  A menu bar app for Mac that shows your calendar on top of your wallpaper.
+</p>
 
-## 動作環境
+<p align="center">
+  <a href="https://github.com/tk-niway/decalendar/releases/latest"><img src="https://img.shields.io/github/v/release/tk-niway/decalendar" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/macOS-26%2B-blue" alt="macOS 26 or later">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-see%20LICENSE-lightgrey" alt="License"></a>
+</p>
 
-- macOS 26 (Tahoe) 以降
-- 日本語のみ
+<h3 align="center"><a href="https://github.com/tk-niway/decalendar/releases/latest">Download the latest version</a></h3>
 
-## インストール
+<p align="center">
+  <img src="docs/images/hero.jpg" width="900" alt="decalendar showing a month calendar with an upcoming events list on a Mac desktop wallpaper">
+</p>
 
-1. [Releases](../../releases/latest) から `decalendar-<バージョン>.dmg` をダウンロードします。
-2. DMG を開き、`decalendar` を「アプリケーション」フォルダへドラッグします。
-3. アプリケーションフォルダから decalendar を起動します。
-4. カレンダーへのアクセスを求められたら「許可」を選びます。
+<p align="center">
+  <b>English</b> | <a href="README.ja.md">日本語</a> | <a href="README.zh-Hans.md">简体中文</a> | <a href="README.zh-Hant.md">繁體中文</a>
+</p>
 
-decalendar はメニューバーに常駐するアプリなので、Dock には表示されません。
-メニューバーのカレンダーのアイコンから、カレンダーを最前面に表示したり、設定を開いたりできます。
+## Features
 
-### カレンダーへのアクセスを許可しなかった場合
+- **Always on your wallpaper**: a month or week view, an upcoming events list, and a mini calendar. Clicks go straight through to your desktop (except on a few small navigation buttons), so your icons keep working.
+- **Your accounts, already set up**: shows events from the accounts in macOS Calendar (iCloud, Google, Exchange, and more). There is nothing to sign in to.
+- **Next event in the menu bar**: see what is coming up (by default from 30 minutes before it starts; change this in Settings → Menu Bar), and join a meeting (Zoom, Google Meet, Teams, Webex) with one click.
+- **One hotkey to bring it forward**: press ⌥⇧Space (the default; you can change it in Settings → General) from any app to put the calendar in front, and press it again to send it back to the wallpaper.
+- **Create and edit events**: while the calendar is in front, add, change, and delete events right there.
+- **Ready for AI clients**: Claude, ChatGPT, and other AI clients can check and manage your events through MCP. It is off by default.
+- **Private by design**: events are read and shown on your Mac, and your event data is not sent anywhere unless you turn on AI integration.
+- **In your language**: English, Japanese, Simplified Chinese, and Traditional Chinese.
 
-「システム設定」→「プライバシーとセキュリティ」→「カレンダー」で decalendar をオンにしてください。
+## Requirements
 
-## アップデート
+- macOS 26 (Tahoe) or later
+- English, Japanese, Simplified Chinese, and Traditional Chinese (switch in Settings → General → Language; the default follows your macOS language)
 
-新しいバージョンが公開されると、アプリが自動で確認してお知らせします。
-メニューバーのメニューの「アップデートを確認…」から、手動で確認することもできます。
-自動確認と自動インストールは、設定の「一般」→「アップデート」で切り替えられます。
+## Installation
 
-## AI クライアントとの連携
+1. Download `decalendar-<version>.dmg` from [Releases](https://github.com/tk-niway/decalendar/releases/latest).
+2. Open the DMG and drag `decalendar` into the Applications folder.
+3. Launch decalendar from the Applications folder.
+4. When it asks for access to your calendars, allow it.
 
-Claude や ChatGPT などの AI クライアントに「今週の予定は?」「明日 15 時に打ち合わせを入れて」と頼むだけで、予定を確かめたり、作成・変更・削除したりできます。
-decalendar が MCP(Model Context Protocol)のサーバーとして、macOS のカレンダーの予定を AI クライアントに渡します。
+decalendar lives in the menu bar, so it does not appear in the Dock.
+From the calendar icon in the menu bar, you can bring the calendar to the front or open Settings.
 
-### 使い方
+If you did not allow access to your calendars, turn on decalendar in System Settings → Privacy & Security → Calendars.
 
-1. 設定の「AI 連携」で「AI 連携を有効にする」をオンにします(初期状態はオフです)。
-2. 予定の作成・変更・削除は、操作ごとに許可します(初期状態は、どれも許可しない設定です)。予定の読み取りは、AI 連携がオンなら常にできます。
-3. 「AI クライアントに登録」の欄で、使う AI クライアントに登録します。
-   - **Claude Code**: 「コマンドをコピー」を押し、ターミナルに貼り付けて実行します。
-   - **Claude Desktop**: 「Claude Desktop に追加」を押すと、拡張機能のインストール画面が出ます。
-   - **ChatGPT**: 「コマンドをコピー」を押し、ChatGPT のプラグイン → MCP → 追加 で STDIO を選び、名前を入れて、起動用コマンドに貼り付けて保存します(MCP サーバーを追加できる ChatGPT のデスクトップアプリが対象です)。
+<details>
+<summary>Verifying the download (optional)</summary>
 
-登録には、いま動いている decalendar の場所を使います。アプリを別の場所に移したときは、登録し直してください。
-decalendar が起動していないときに AI クライアントから操作すると、decalendar が起動して処理します(画面は前面に出ません)。
+To check that the DMG is intact, download `decalendar-<version>.dmg.sha256` from the same release into the same folder as the DMG, then run the following in that folder (for example, `cd ~/Downloads`):
 
-AI クライアントには、次の操作が渡ります: カレンダーの一覧、予定の一覧(期間とキーワードで絞り込み)、予定の詳細(メモ、参加者、自分の出欠、会議 URL)、予定の作成・変更・削除。
-繰り返しの予定は、「この予定のみ」「これ以降すべて」を選んで変更・削除できます。招待された予定と、書き込めないカレンダーの予定は、画面と同じく変更・削除できません。
+```bash
+shasum -a 256 -c decalendar-<version>.dmg.sha256
+```
 
-### 仕組み
+To check that the DMG was built by this repository's release workflow, run the following in the folder that contains the DMG, using the [GitHub CLI](https://cli.github.com/). It requires you to be logged in to GitHub (`gh auth login`), even though the repository is public:
+
+```bash
+gh attestation verify decalendar-<version>.dmg -R tk-niway/decalendar --signer-workflow tk-niway/decalendar/.github/workflows/release.yml
+```
+
+</details>
+
+## Usage
+
+- **See your events on the wallpaper.** The calendar sits just above your wallpaper and behind every app window. You can switch between month and week view, and move between months and weeks, with the buttons on the calendar.
+- **Bring it to the front.** Press ⌥⇧Space, the default hotkey (or choose "Bring to Front" in the menu bar menu), to put the calendar in front of your windows. Press ⌥⇧Space or Esc to send it back to the wallpaper (if event details or a form are open, Esc closes them first). Clicking another app or the desktop also sends it back. You can change the hotkey in Settings → General.
+- **Create and edit events.** With the calendar in front, click an event to see its details and edit or delete it. To create one, double-click an empty spot in a day, press ⌘N, or click the "+" button in the title bar.
+- **Move and resize it.** With the calendar in front, drag the title bar to move it and drag an edge or corner to resize it. Choose "Keep Layout and Back to Wallpaper" to keep the new position and size when it goes back to the wallpaper. This is the round button with a pin, in your system accent color, that appears to the right of the app name only after you change the position or size.
+- **Check your next event.** The menu bar shows your next event. Open the menu and choose "Join Meeting (event name)" to join its Zoom, Google Meet, Teams, or Webex meeting. You can choose what the menu bar shows in Settings → Menu Bar.
+- **Open Settings** from the menu bar menu or with ⌘, to choose which calendars to show, change the appearance, and more.
+- **See how to use it.** The first time you launch decalendar, a short guide shows how to bring the calendar to the front and set its position and size. To see it again, choose "How to Use…" in the menu bar menu.
+
+<p align="center">
+  <img src="docs/images/menubar.png" width="315" alt="The menu bar showing the next event: Lunch in 45 min">
+</p>
+
+## Updates
+
+When a new version is released, the app checks for it automatically and lets you know.
+You can also check manually with "Check for Updates…" in the menu bar menu.
+Automatic checking and automatic installation can be switched in Settings → General → Updates.
+
+## Working with AI clients
+
+Just ask an AI client such as Claude or ChatGPT, "What's on my calendar this week?" or "Add a meeting tomorrow at 3 PM", and it can check, create, edit, and delete events.
+decalendar acts as an MCP (Model Context Protocol) server and gives the events in macOS Calendar to the AI client.
+
+1. In Settings → AI Integration, turn on "Enable AI Integration" (it is off by default).
+2. Allow creating, editing, and deleting events one action at a time, in "Allowed AI Actions" (none are allowed by default). Reading events is always allowed while AI Integration is on.
+3. In "Register with AI Clients", register with the AI client you use.
+   - **Claude Code**: Click "Copy Command", paste it into a terminal, and run it.
+   - **Claude Desktop**: Click "Add to Claude Desktop" to open the extension installation screen.
+   - **ChatGPT**: Click "Copy Command", then in ChatGPT go to Plugins → MCP → Add, choose STDIO, enter a name, paste the command into the launch command field, and save. (This applies to the ChatGPT desktop app, which can add MCP servers.)
+
+The registration uses the location of the decalendar that is running now. If you move the app, register again.
+If an AI client sends a request while decalendar is not running, decalendar launches and handles it (its window does not come to the front).
+
+AI clients can use these operations: list calendars, list events (filtered by period and keyword), get event details (notes, attendees, your response, meeting URL), and create, edit, and delete events.
+For recurring events, you can choose "This Event" or "Future Events" when editing or deleting. As in the app, you cannot edit or delete events you were invited to, or events in calendars you cannot write to.
+
+<details>
+<summary>How it works</summary>
 
 ```
-AI クライアント ─stdio(MCP)─ decalendar-mcp ─Unix ソケット─ decalendar ─ EventKit
+AI client ─stdio (MCP)─ decalendar-mcp ─Unix socket─ decalendar ─ EventKit
 ```
 
-- アプリに同梱した小さなコマンド `decalendar-mcp`(`decalendar.app/Contents/MacOS/`)が、AI クライアントと MCP の通信をします。
-- 予定の読み書きは、decalendar 本体が行います。カレンダーへのアクセス許可は、decalendar のものを使います。
-- decalendar とのやり取りは、同じユーザーだけが使える Unix ソケット(`~/Library/Application Support/decalendar/mcp.sock`)で行います。ネットワークのポートは開きません。
+- A small command bundled with the app, `decalendar-mcp` (in `decalendar.app/Contents/MacOS/`), talks MCP with the AI client.
+- decalendar itself reads and writes the events, using the calendar access permission granted to decalendar.
+- decalendar and `decalendar-mcp` talk over a Unix socket that only the same user can use (`~/Library/Application Support/decalendar/mcp.sock`). No network port is opened.
 
-## プライバシー
+</details>
 
-- カレンダーの予定は Mac の中で読み取って表示します。AI 連携をオフにしている間(初期状態)は、外部へ送信しません。
-- AI 連携をオンにすると、AI クライアントに予定の内容を渡します。AI クライアントは、それを AI のサービスに送ることがあります。また、この Mac のほかのアプリも、`decalendar-mcp` を通じて予定を読み書きできるようになります。作成・変更・削除は、設定で許可した操作だけ受け付けます。
-- アップデートの確認のときだけ、GitHub にある更新情報(appcast.xml)を取得します。
+## Privacy
 
-## 開発
+- Events are read and shown inside your Mac. While AI Integration is off (the default), nothing is sent outside.
+- When you turn on AI Integration, the contents of your events are given to the AI client. The AI client may send them to its AI service. Other apps on this Mac can also read and write events through `decalendar-mcp`. Creating, editing, and deleting are accepted only for the actions you allowed in Settings.
+- The app fetches the update information on GitHub (appcast.xml) only when it checks for updates.
 
-- Xcode 26 以降で `decalendar.xcodeproj` を開いてビルドします。
-- 依存ライブラリは Swift Package Manager で取得します。許諾文は、アプリの `Contents/Resources/ThirdPartyLicenses.txt` にまとめています(版を上げたときは、この文書と合わせて見直します)。
+## FAQ
 
-  | ライブラリ | 用途 | 許諾 |
-  |---|---|---|
-  | [Sparkle](https://sparkle-project.org/) | 自動アップデート | MIT |
-  | [MCP Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) | AI 連携(MCP)の通信。ヘルパー `decalendar-mcp` だけが使う | Apache-2.0(一部 MIT) |
-  | [swift-system](https://github.com/apple/swift-system) | MCP Swift SDK の依存 | Apache-2.0 |
-  | [swift-log](https://github.com/apple/swift-log) | MCP Swift SDK の依存 | Apache-2.0 |
-  | [EventSource](https://github.com/mattt/eventsource) | MCP Swift SDK の依存 | MIT |
+<details>
+<summary>No events are shown on the calendar.</summary>
 
-- アプリのターゲット `decalendar` に、AI 連携のヘルパー `decalendar-mcp`(コマンドラインツール)を同梱しています。アプリと共有するコードは `MCPShared/` にあります。
-- リリースの手順は [docs/RELEASING.md](docs/RELEASING.md) を参照してください。
-- ユニットテストは `decalendarTests/` にあります(Swift Testing)。Xcode の Product → Test(⌘U)、または次のコマンドで実行します。
+First, check that decalendar is allowed to use your calendars: System Settings → Privacy & Security → Calendars. Then, in decalendar's Settings → Calendars, check that the calendars you want are ticked under "Main" (the month and week view) and "Sidebar" (the upcoming events list).
 
-  ```bash
-  xcodebuild test -project decalendar.xcodeproj -scheme decalendar -destination "platform=macOS,arch=$(uname -m)"
-  ```
+</details>
 
-- テストは日本時間(`Asia/Tokyo`)で実行します。スキームの Test の環境変数 `TZ` で固定しているので、実行する Mac のタイムゾーンによって結果は変わりません。
-- Pull Request と main への push で、GitHub Actions(Build)がビルドに続けてテストを実行します。
+<details>
+<summary>How do I show my Google or Outlook calendar?</summary>
+
+decalendar shows the accounts already set up in macOS. Add your Google, Microsoft Exchange, or other account to the Calendar app or to Internet Accounts in System Settings, and its calendars appear in decalendar's Settings → Calendars.
+
+</details>
+
+<details>
+<summary>I can't click the calendar on my wallpaper.</summary>
+
+That is on purpose. While the calendar is on the wallpaper, clicks pass through to the desktop, so you can keep using your icons and files. The exception is the small buttons for switching months, weeks, and views; the desktop icons right beneath those buttons can't be clicked. You can hide the buttons in Settings → Appearance or with "Show Buttons in Wallpaper Mode" in the menu bar menu. To click and edit the rest, bring the calendar to the front with ⌥⇧Space (the default hotkey, changeable in Settings → General) or "Bring to Front" in the menu bar menu. To go back, press the hotkey or Esc (if event details or a form are open, Esc closes them first), or click another app or the desktop.
+
+</details>
+
+<details>
+<summary>How do I change the position or size of the calendar?</summary>
+
+Bring the calendar to the front, then drag the title bar to move it and drag an edge or corner to resize it. Choose "Keep Layout and Back to Wallpaper" to keep the new layout on the wallpaper. It is the round button with a pin, in your system accent color, to the right of the app name, and it appears only after you change the position or size. If you go back some other way, such as pressing Esc, the calendar returns to its previous layout.
+
+</details>
+
+<details>
+<summary>How do I uninstall decalendar?</summary>
+
+1. If you turned on "Launch at Login" in Settings → General, turn it off first.
+2. Quit decalendar from the menu bar menu, then drag `decalendar` from the Applications folder to the Trash.
+3. If you registered it with an AI client, remove it there too. For Claude Code, run `claude mcp remove --scope user decalendar`. For Claude Desktop and ChatGPT, remove the decalendar entry in the client.
+4. To also delete its settings and data, run the following in a terminal (this cannot be undone):
+
+   ```bash
+   defaults delete jp.co.woube.decalendar
+   rm -r ~/Library/Application\ Support/decalendar
+   ```
+
+</details>
+
+## Development
+
+To build or test decalendar from source, see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
+## Security and contributing
+
+Please report security vulnerabilities as described in [SECURITY.md](SECURITY.md), not through public issues.
+Bug reports and feature requests are welcome as issues. Pull requests are not accepted at this time ([CONTRIBUTING.md](CONTRIBUTING.md)).
+
+## License
+
+The source code is published for reference. Redistribution, and distribution of modified versions, are not allowed. See [LICENSE](LICENSE) for details.
+The bundled libraries follow their own licenses (`ThirdPartyLicenses.txt`).

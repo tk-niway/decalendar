@@ -581,4 +581,41 @@ struct MCPToolHandlerTests {
         fixture.call(.deleteEvent, ["event_id": "e.E1"])
         #expect(fixture.source.calls.count == 3)
     }
+
+    // MARK: - 長さの上限と、返す分だけの変換
+
+    @Test("長すぎるタイトルの create_event は、保存せずにエラーを返す")
+    func createRejectsTooLongTitle() {
+        let fixture = Fixture(create: true)
+        let title = String(repeating: "あ", count: 1_001)
+        let response = fixture.call(.createEvent, ["title": .string(title), "start": "2026-12-05T10:00", "end": "2026-12-05T11:00"])
+        #expect(response.isError)
+        #expect(response.message == MCPMessages.tooLong("title", limit: 1_000))
+        #expect(fixture.source.calls.isEmpty)
+    }
+
+    @Test("list_events は、返す分だけを CalendarEvent に変換する")
+    func listEventsConvertsOnlyReturnedEvents() {
+        let fixture = Fixture()
+        fixture.source.events = (0..<250).map {
+            makeEvent("予定\($0)", TestDate.make(2026, 12, 3, 0, 0).addingTimeInterval(Double($0) * 60), TestDate.make(2026, 12, 3, 23), itemID: "p\($0)")
+        }
+        let args: [String: JSONValue] = ["start": "2026-12-03", "end": "2026-12-03"]
+        let first = fixture.call(.listEvents, .object(args))
+        #expect(fixture.source.conversionCount == 100)
+        #expect(first.json["count"] == 100)
+        #expect(first.json["total_count"] == 250)
+
+        var next = args
+        next["cursor"] = first.json["next_cursor"]
+        let second = fixture.call(.listEvents, .object(next))
+        #expect(fixture.source.conversionCount == 200)
+        #expect(second.json["count"] == 100)
+
+        next["cursor"] = second.json["next_cursor"]
+        let third = fixture.call(.listEvents, .object(next))
+        #expect(fixture.source.conversionCount == 250)
+        #expect(third.json["count"] == 50)
+        #expect(third.json["next_cursor"] == nil)
+    }
 }

@@ -49,6 +49,35 @@ final class AppSettings {
         static let aiUpdateAllowed = "aiUpdateAllowed"
         static let aiDeleteAllowed = "aiDeleteAllowed"
         static let aiNewEventCalendarID = "aiNewEventCalendarID"
+        static let usageGuidePending = "usageGuidePending"
+    }
+
+    /// 以前の版から保存しうる設定のキーのすべて(`usageGuidePending` は除く)。キーを足したら、ここにも足す。
+    static let storedKeys: [String] = [
+        Keys.displayMode, Keys.hiddenCalendarIDs, Keys.subHiddenCalendarIDs, Keys.menuBarHiddenCalendarIDs,
+        Keys.menuBarEventEnabled, Keys.menuBarLeadMinutes, Keys.menuBarMeetingOnly, Keys.menuBarShowAllDay,
+        Keys.menuBarHideTitle, Keys.upcomingDays, Keys.backgroundOpacity, Keys.sidebarWidth, Keys.fontScale,
+        Keys.showDesktopButtons, Keys.hotKey, Keys.hotKeyCleared, Keys.lastCreatedEventCalendarID,
+        Keys.aiIntegrationEnabled, Keys.aiCreateAllowed, Keys.aiUpdateAllowed, Keys.aiDeleteAllowed,
+        Keys.aiNewEventCalendarID,
+    ]
+
+    /// 「以前の版を使っていた」と判定するために調べるキー。1 つでもあれば、新しく入れた人ではない。
+    /// 設定のキー、保存した配置のキー、Sparkle の設定と起動の記録。
+    /// `displayLanguage`(起動のたびに書く)、`AppleLanguages`(初めての起動の前でも入りうる)、
+    /// macOS が書くキーは、新しく入れた人にも入るので調べない。
+    static let migrationProbeKeys: Set<String> = Set(storedKeys).union([
+        WindowPlacement.DefaultsKeys.frame,
+        WindowPlacement.DefaultsKeys.displayID,
+        "SUEnableAutomaticChecks",
+        "SUAutomaticallyUpdate",
+        // Sparkle が更新の確認の周期を始めるときに書く。以前の版を 1 回でも起動した人には必ずある。
+        "SUHasLaunchedBefore",
+    ])
+
+    /// 保存済みの値のうち、以前の版のものが 1 つもなければ、新しく入れた人。
+    static func isNewInstall(hasValue: (String) -> Bool) -> Bool {
+        !migrationProbeKeys.contains(where: hasValue)
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -173,6 +202,15 @@ final class AppSettings {
         didSet { defaults.set(aiDeleteAllowed, forKey: Keys.aiDeleteAllowed) }
     }
 
+    /// 次の起動で、使い方の案内を自動で出すか。
+    /// 保存がなければ(初めての起動)、以前の設定がない人だけ true にする。判定の保存は `saveUsageGuidePendingIfNeeded()` で行う。
+    var usageGuidePending: Bool {
+        didSet { defaults.set(usageGuidePending, forKey: Keys.usageGuidePending) }
+    }
+
+    /// 判定の結果を、まだ保存していないか。
+    @ObservationIgnored private var needsSavingUsageGuidePending = false
+
     /// AI が、カレンダーを指定せずに予定を作るときのカレンダーの識別子。nil は macOS の既定のカレンダー。
     var aiNewEventCalendarID: String? {
         didSet {
@@ -222,6 +260,20 @@ final class AppSettings {
         } else {
             hotKey = .defaultShortcut
         }
+        // 判定は、このときまだ何も書いていない状態で行う(`init` の中の代入では `didSet` は呼ばれない)。
+        if let stored = defaults.object(forKey: Keys.usageGuidePending) as? Bool {
+            usageGuidePending = stored
+        } else {
+            usageGuidePending = Self.isNewInstall { defaults.object(forKey: $0) != nil }
+            needsSavingUsageGuidePending = true
+        }
+    }
+
+    /// 初めての起動で決めた `usageGuidePending` を保存する(保存済みなら何もしない)。
+    func saveUsageGuidePendingIfNeeded() {
+        guard needsSavingUsageGuidePending else { return }
+        needsSavingUsageGuidePending = false
+        defaults.set(usageGuidePending, forKey: Keys.usageGuidePending)
     }
 
     /// 指定した場所で非表示にしているカレンダーの識別子。

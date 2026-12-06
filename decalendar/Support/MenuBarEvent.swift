@@ -62,13 +62,13 @@ extension MenuBarEvent {
         }
         if let upcoming {
             let minutes = minutesCeil(upcoming.startDate.timeIntervalSince(now))
-            let time = minutes < 60 ? "\(minutes)分後" : DateUtil.time(upcoming.startDate)
+            let time = minutes < 60 ? String(localized: "\(minutes)分後") : DateUtil.time(upcoming.startDate)
             return make(upcoming, time: time, options: options)
         }
 
         if let ongoing = timed.first(where: { $0.startDate <= now && $0.endDate > now }) {
             let minutes = minutesCeil(ongoing.endDate.timeIntervalSince(now))
-            return make(ongoing, time: "あと\(duration(minutes))", options: options)
+            return make(ongoing, time: String(localized: "あと\(duration(minutes))"), options: options)
         }
 
         // 終日予定はタイトルしか出すものがないので、タイトルを隠すときは表示しない。
@@ -82,7 +82,7 @@ extension MenuBarEvent {
     private static func make(_ event: CalendarEvent, time: String?, options: MenuBarEventOptions) -> MenuBarEvent {
         let title = options.hideTitle ? nil : truncated(event.title)
         let joinTitle: String? = event.meetingURL.map { _ in
-            title.map { "会議に参加(\($0))" } ?? "会議に参加"
+            title.map { String(localized: "会議に参加(\($0))") } ?? String(localized: "会議に参加")
         }
         return MenuBarEvent(
             text: [title, time].compactMap(\.self).joined(separator: " "),
@@ -98,9 +98,10 @@ extension MenuBarEvent {
 
     /// 例: 25分、1時間、1時間20分
     private static func duration(_ minutes: Int) -> String {
-        guard minutes >= 60 else { return "\(minutes)分" }
+        guard minutes >= 60 else { return String(localized: "\(minutes)分") }
         let rest = minutes % 60
-        return rest == 0 ? "\(minutes / 60)時間" : "\(minutes / 60)時間\(rest)分"
+        let hours = minutes / 60
+        return rest == 0 ? String(localized: "\(hours)時間") : String(localized: "\(hours)時間\(rest)分")
     }
 
     /// タイトルを全角 12 文字相当で切り詰め、切った場合は末尾に「…」を付ける。

@@ -83,4 +83,15 @@ struct EventFieldDiffTests {
         #expect(changes(values(notes: "a < b"), values(notes: "a < b")).isEmpty)
         #expect(changes(values(notes: "a < b"), values(notes: "a < c")) == [.notes])
     }
+
+    @Test("今のタイトルの前後に空白があっても、空白を除いて同じなら、タイトルを書き直さない")
+    func titleWhitespaceOnly() {
+        #expect(changes(values(title: "  会議 \n"), values(title: "会議")).isEmpty)
+        #expect(changes(values(title: "  会議 "), values(title: "会議", location: "A")) == [.location])
+    }
+
+    @Test("タイトルの中身が違えば、書き直す")
+    func titleContentDiffers() {
+        #expect(changes(values(title: " 会議 "), values(title: "面談")) == [.title])
+    }
 }

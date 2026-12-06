@@ -78,16 +78,18 @@ struct CalendarEvent: Identifiable, Hashable {
         self.attendance = attendance
     }
 
-    init(_ event: EKEvent) {
+    /// カレンダー、開始、終了のどれかがない予定からは作らない(EventKit の取り込みでは非 Optional だが、nil のことがある)。
+    init?(_ event: EKEvent, collationLocale: Locale = AppLanguage.current.collationLocale) {
+        guard let calendar = event.calendar, let startDate = event.startDate, let endDate = event.endDate else { return nil }
         // 繰り返し予定は同じ識別子を共有するので、開始日時を加えて区別する。
-        id = "\(event.calendarItemIdentifier)-\(event.startDate.timeIntervalSince1970)"
+        id = "\(event.calendarItemIdentifier)-\(startDate.timeIntervalSince1970)"
         let trimmed = event.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        title = trimmed.isEmpty ? "(タイトルなし)" : trimmed
-        startDate = event.startDate
-        endDate = event.endDate
+        title = trimmed.isEmpty ? String(localized: "(タイトルなし)") : trimmed
+        self.startDate = startDate
+        self.endDate = endDate
         isAllDay = event.isAllDay
-        color = Color(cgColor: event.calendar.cgColor)
-        calendarID = event.calendar.calendarIdentifier
+        color = calendar.cgColor.map { Color(cgColor: $0) } ?? Self.fallbackColor
+        calendarID = calendar.calendarIdentifier
         meetingURL = MeetingURL.find(in: [event.url?.absoluteString, event.location, event.notes])
         isDeclined = event.attendees?.first(where: \.isCurrentUser)?.participantStatus == .declined
         itemID = event.calendarItemIdentifier
@@ -96,10 +98,10 @@ struct CalendarEvent: Identifiable, Hashable {
         editableTitle = event.title ?? ""
         location = event.location
         notes = event.notes
-        calendarTitle = event.calendar.title
-        sourceTitle = event.calendar.source?.title ?? "その他"
+        calendarTitle = calendar.title
+        sourceTitle = calendar.source?.title ?? String(localized: "その他")
         editRestriction = EditRestriction.make(
-            allowsContentModifications: event.calendar.allowsContentModifications,
+            allowsContentModifications: calendar.allowsContentModifications,
             hasAttendees: !(event.attendees ?? []).isEmpty,
             organizerIsCurrentUser: event.organizer?.isCurrentUser
         )
@@ -110,9 +112,13 @@ struct CalendarEvent: Identifiable, Hashable {
         attendance = EventAttendance.make(
             attendees: (event.attendees ?? []).map { ParticipantSnapshot($0) },
             organizer: event.organizer.map { ParticipantSnapshot($0) },
-            organizerIsCurrentUser: event.organizer?.isCurrentUser
+            organizerIsCurrentUser: event.organizer?.isCurrentUser,
+            collationLocale: collationLocale
         )
     }
+
+    /// カレンダーに色がないときの色。
+    static let fallbackColor = Color.gray
 
     /// 書き込みで予定を特定する情報。
     var ref: EventRef {

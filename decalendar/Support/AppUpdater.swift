@@ -14,13 +14,14 @@ final class AppUpdater {
     private(set) var canCheckForUpdates = false
 
     @ObservationIgnored private let userDriverDelegate = UpdaterUserDriverDelegate()
+    @ObservationIgnored private let updaterDelegate = UpdaterDelegate()
     @ObservationIgnored private let controller: SPUStandardUpdaterController
     @ObservationIgnored private var observation: NSKeyValueObservation?
 
     init() {
         controller = SPUStandardUpdaterController(
             startingUpdater: false,
-            updaterDelegate: nil,
+            updaterDelegate: updaterDelegate,
             userDriverDelegate: userDriverDelegate
         )
         isAvailable = Self.isConfigured
@@ -59,6 +60,10 @@ final class AppUpdater {
         }
     }
 
+    /// 終了時にインストールするアップデートを持っているときの版(`CFBundleVersion` と同じ値)。なければ nil。
+    /// 言語の変更で再起動するとき、入れ終わるのを待ってから開き直すために使う。
+    var pendingInstallVersion: String? { updaterDelegate.pendingInstallVersion }
+
     func checkForUpdates() {
         guard isAvailable else { return }
         NSApp.activate()
@@ -70,6 +75,33 @@ final class AppUpdater {
         let feedURL = info["SUFeedURL"] as? String ?? ""
         let publicKey = info["SUPublicEDKey"] as? String ?? ""
         return !feedURL.isEmpty && !publicKey.isEmpty
+    }
+}
+
+/// 終了時にインストールするアップデートの版を覚える。今のアップデートの動きは変えない(`false` を返す)。
+private final class UpdaterDelegate: NSObject, SPUUpdaterDelegate {
+    private(set) var pendingInstallVersion: String?
+
+    func updater(
+        _ updater: SPUUpdater,
+        willInstallUpdateOnQuit item: SUAppcastItem,
+        immediateInstallationBlock immediateInstallHandler: @escaping () -> Void
+    ) -> Bool {
+        pendingInstallVersion = item.versionString
+        return false
+    }
+
+    /// 更新の処理が失敗・中止したときは、終了時のインストールを待たない(待つと、再起動で開き直すまで時間がかかる)。
+    /// 「新しい版がない」は失敗ではないので、そのまま残す。
+    func updater(_ updater: SPUUpdater, didAbortWithError error: Error) {
+        let nsError = error as NSError
+        if nsError.domain == SUSparkleErrorDomain, nsError.code == Int(SUError.noUpdateError.rawValue) { return }
+        pendingInstallVersion = nil
+    }
+
+    /// ダウンロードを取り消したとき。
+    func userDidCancelDownload(_ updater: SPUUpdater) {
+        pendingInstallVersion = nil
     }
 }
 

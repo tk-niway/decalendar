@@ -162,6 +162,8 @@ final class FakeMCPCalendarSource: MCPCalendarSource {
     private(set) var calls: [FakeCalendarWriter.Call] = []
     private(set) var refreshCount = 0
     private(set) var fetchCount = 0
+    /// `CalendarEvent` に変換した回数(`list_events` が、返す分だけを変換することの確認用)。
+    private(set) var conversionCount = 0
 
     func eventExists(_ ref: EventRef) -> Bool { true }
 
@@ -172,11 +174,13 @@ final class FakeMCPCalendarSource: MCPCalendarSource {
 
     func mcpCalendars() -> [MCPCalendar] { calendars }
 
-    func mcpEvents(start: Date, end: Date, calendarIDs: [String]?) -> [CalendarEvent] {
+    func mcpEvents(start: Date, end: Date, calendarIDs: [String]?) -> [MCPEventCandidate] {
         fetchCount += 1
-        return events.filter { event in
-            event.startDate < end && event.endDate > start && (calendarIDs?.contains(event.calendarID) ?? true)
-        }
+        return events
+            .filter { event in
+                event.startDate < end && event.endDate > start && (calendarIDs?.contains(event.calendarID) ?? true)
+            }
+            .map { event in MCPEventCandidate(event, onMake: { [weak self] in self?.conversionCount += 1 }) }
     }
 
     func mcpEvent(id: MCPEventID) -> CalendarEvent? {
@@ -249,6 +253,9 @@ final class FakeWindowController: DesktopWindowControlling {
     }
     func screensDidChange() {}
     func syncEventPopover() {}
+    /// `syncUsageGuide` が呼ばれた回数。
+    private(set) var syncUsageGuideCount = 0
+    func syncUsageGuide() { syncUsageGuideCount += 1 }
     func setPopoverAnchorRects(_ rects: [PopoverAnchor: CGRect]) {}
     func commitPopoverEditing(then action: @escaping () -> Void) { action() }
     func setFloatingControlAnchors(_ anchors: [FloatingControlID: CGRect]) {}
@@ -257,4 +264,60 @@ final class FakeWindowController: DesktopWindowControlling {
     func restoreFormKeyIfNeeded() {
         restoreFormKeyCount += 1
     }
+}
+
+/// `HotKeyRegistering` の偽物。登録できないキーを指定でき、登録中のキーを持つ。
+final class FakeHotKeyRegistrar: HotKeyRegistering {
+    var onPress: (() -> Void)?
+    /// 登録しようとすると失敗するキー(ほかのアプリが使っているキーの再現)。
+    var unavailable: [HotKeyShortcut] = []
+    /// 今登録しているキー。
+    private(set) var registered: HotKeyShortcut?
+    private(set) var unregisterCount = 0
+
+    func register(_ shortcut: HotKeyShortcut?) throws(GlobalHotKey.RegistrationError) {
+        registered = nil
+        guard let shortcut else { return }
+        if unavailable.contains(shortcut) { throw .alreadyInUse }
+        registered = shortcut
+    }
+
+    func unregister() {
+        unregisterCount += 1
+        registered = nil
+    }
+}
+
+/// `ChangeNotificationGate` の待ちの偽物。呼ばれた時間を記録し、終わらせるのはテストが決める。実際の時間は待たない。
+final class ManualSleeper {
+    /// `sleep` に渡された時間(呼ばれた順)。
+    private(set) var durations: [Duration] = []
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    /// まだ終わっていない待ちの数。
+    var pendingCount: Int { waiters.count }
+
+    func sleep(_ duration: Duration) async throws {
+        durations.append(duration)
+        await withCheckedContinuation { waiters.append($0) }
+    }
+
+    /// 最も古い待ちを終わらせる。
+    func finishOldest() {
+        guard !waiters.isEmpty else { return }
+        waiters.removeFirst().resume()
+    }
+
+    /// 最も新しい待ちを終わらせる。
+    func finishNewest() {
+        guard let waiter = waiters.popLast() else { return }
+        waiter.resume()
+    }
+}
+
+/// 手で進める時刻(秒)。
+final class ManualClock {
+    var seconds: TimeInterval = 100
+
+    func now() -> TimeInterval { seconds }
 }

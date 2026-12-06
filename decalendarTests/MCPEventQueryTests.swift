@@ -273,4 +273,38 @@ struct MCPEventQueryTests {
         print("MCP list_events 100 items: \(length) characters")
         #expect(length < 50_000)
     }
+
+    // MARK: - 候補
+
+    @Test("候補と CalendarEvent で、並び順のキーと ID が同じ")
+    func candidateSortKeyMatchesEvent() {
+        let events = [
+            event("会議", at(10), at(11), itemID: "A"),
+            event("終日", at(0), at(23, 59, 59), allDay: true, itemID: "B"),
+            makeEvent("定例", at(9), at(10), itemID: "R", recurring: true, occurrenceDate: at(8)),
+        ]
+        for event in events {
+            let candidate = MCPEventCandidate(event)
+            #expect(candidate.sortKey == MCPEventQuery.SortKey(event))
+            #expect(candidate.editableTitle == event.editableTitle)
+            #expect(candidate.makeEvent() == event)
+        }
+    }
+
+    @Test("候補でも、絞り込み・並べ替え・ページ分けは CalendarEvent と同じ結果")
+    func candidatesBehaveLikeEvents() throws {
+        let events = [
+            event("c", at(11), itemID: "3", notes: "議題"),
+            event("a", at(9), itemID: "1"),
+            event("b", at(10), itemID: "2", location: "議題室"),
+        ]
+        let candidates = events.map { MCPEventCandidate($0) }
+        let viaCandidates = MCPEventQuery.sorted(MCPEventQuery.filter(candidates, keyword: "議題")).compactMap { $0.makeEvent() }
+        let viaEvents = MCPEventQuery.sorted(MCPEventQuery.filter(events, keyword: "議題"))
+        #expect(viaCandidates == viaEvents)
+        let page = try MCPEventQuery.page(of: MCPEventQuery.sorted(candidates), cursor: nil, fingerprint: "f", limit: 2)
+        #expect(page.events.count == 2)
+        #expect(page.totalCount == 3)
+        #expect(page.nextCursor != nil)
+    }
 }

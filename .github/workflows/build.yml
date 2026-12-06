@@ -1,10 +1,13 @@
-# main への push と Pull Request で、アプリがビルドできるか、テストが通るかを確かめる(署名なし)。
+# Pull Request で、Release 構成でビルドできるか、テストが通るかを確かめる(署名なし)。
+# 文書だけの変更でも走らせる(main のルールの必須のチェックにしているため)。
+# main への push では、依存の取得とキャッシュの保存だけをする(ビルドとテストは PR で済んでいる)。
+# GitHub のキャッシュは ref ごとに分かれ、PR とタグの実行が読めるのは、自分の ref と main のキャッシュだけのため。
 name: Build
 
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
 
 concurrency:
   group: build-${{ github.ref }}
@@ -15,33 +18,60 @@ permissions:
 
 jobs:
   build:
+    if: github.event_name == 'pull_request'
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: ./.github/actions/select-xcode
 
-      - name: Build
-        run: |
-          set -o pipefail
-          xcodebuild build \
-            -project decalendar.xcodeproj \
-            -scheme decalendar \
-            -configuration Release \
-            -destination "generic/platform=macOS" \
-            -derivedDataPath build/DerivedData \
-            CODE_SIGNING_ALLOWED=NO \
-            | xcbeautify
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('decalendar.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
 
-      - name: Test
-        timeout-minutes: 10
+      - name: Build and test (Release)
         run: |
           set -o pipefail
           xcodebuild test \
             -project decalendar.xcodeproj \
             -scheme decalendar \
+            -configuration Release \
             -destination "platform=macOS,arch=$(uname -m)" \
             -derivedDataPath build/DerivedData \
+            -clonedSourcePackagesDirPath build/SourcePackages \
+            -disableAutomaticPackageResolution \
+            ONLY_ACTIVE_ARCH=NO \
+            ENABLE_TESTABILITY=YES \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) DECALENDAR_TEST_HOOKS' \
             CODE_SIGNING_ALLOWED=NO \
             | xcbeautify
+
+  cache-packages:
+    if: github.event_name == 'push'
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/select-xcode
+
+      - id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('decalendar.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      - name: Resolve packages
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project decalendar.xcodeproj \
+            -scheme decalendar \
+            -clonedSourcePackagesDirPath build/SourcePackages \
+            -disableAutomaticPackageResolution

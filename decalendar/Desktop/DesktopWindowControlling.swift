@@ -11,6 +11,8 @@ protocol DesktopWindowControlling: AnyObject {
     func setFrame(_ frame: CGRect)
     func screensDidChange()
     func syncEventPopover()
+    /// `AppModel.usageGuide` に合わせて、使い方の案内の吹き出しを出す・動かす・消す。
+    func syncUsageGuide()
     func setPopoverAnchorRects(_ rects: [PopoverAnchor: CGRect])
     func commitPopoverEditing(then action: @escaping () -> Void)
     func setFloatingControlAnchors(_ anchors: [FloatingControlID: CGRect])

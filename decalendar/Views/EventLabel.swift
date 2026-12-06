@@ -70,7 +70,7 @@ struct EventLabel: View {
 
     private var timeText: String {
         let start = DateUtil.time(event.startDate)
-        return showsEndTime ? "\(start)〜\(DateUtil.time(event.endDate))" : start
+        return showsEndTime ? DateUtil.timeRange(event.startDate, event.endDate) : start
     }
 }
 

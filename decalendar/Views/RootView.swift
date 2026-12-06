@@ -31,6 +31,7 @@ struct RootView: View {
         .animation(.easeOut(duration: 0.18), value: model.isPeeking)
         .environment(\.fontScale, model.settings.fontScale)
         .environment(\.panelOpacity, model.settings.backgroundOpacity)
+        .environment(\.locale, AppLanguage.current.screenLocale)
         // キーボードのフォーカス枠を出さない。
         .focusEffectDisabled()
         // 中身がウインドウより大きくなっても、ウインドウの大きさを超えて配置しない。
@@ -130,35 +131,41 @@ private struct TitleBarDragArea: View {
 }
 
 /// 前面表示中のタイトルバー。閉じるボタンと、壁紙に戻す方法の案内を表示する。
-/// 配置を変えたときは、「この配置で壁紙に戻す」ボタンを閉じるボタンの隣に出す。
+/// 配置を変えたときは、「この配置で壁紙に戻す」ボタンをアプリ名の右に出す。
 private struct PeekTitleBar: View {
     let model: AppModel
 
     /// タイトルバーの高さ。
-    static let height: CGFloat = 36
+    static let height = PeekTitleBarMetrics.height
 
     @State private var isHoveringClose = false
 
     var body: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 8) {
-                Button {
-                    model.finishInteraction()
-                } label: {
-                    Circle()
-                        .fill(Color(nsColor: .systemRed))
-                        .frame(width: 12, height: 12)
-                        .overlay {
-                            if isHoveringClose {
-                                Image(systemName: "xmark")
-                                    .font(.system(size: 7, weight: .bold))
-                                    .foregroundStyle(.black.opacity(0.6))
-                            }
+        HStack(spacing: PeekTitleBarMetrics.closeToNameSpacing) {
+            Button {
+                model.finishInteraction()
+            } label: {
+                Circle()
+                    .fill(Color(nsColor: .systemRed))
+                    .frame(width: PeekTitleBarMetrics.closeButtonDiameter, height: PeekTitleBarMetrics.closeButtonDiameter)
+                    .overlay {
+                        if isHoveringClose {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 7, weight: .bold))
+                                .foregroundStyle(.black.opacity(0.6))
                         }
-                }
-                .buttonStyle(.plain)
-                .onHover { isHoveringClose = $0 }
-                .help(model.isPeekLayoutChanged ? "元の配置で壁紙に戻す" : "壁紙に戻す")
+                    }
+            }
+            .buttonStyle(.plain)
+            .onHover { isHoveringClose = $0 }
+            .help(model.isPeekLayoutChanged ? String(localized: "元の配置で壁紙に戻す") : String(localized: "壁紙に戻す"))
+
+            // アプリ名と、その右のピンのボタン。ピンは配置を変えたときだけ出る(出ていないときは場所を取らない)。
+            HStack(spacing: PeekTitleBarMetrics.nameToPinSpacing) {
+                Text(verbatim: PeekTitleBarMetrics.appName)
+                    .font(.system(size: PeekTitleBarMetrics.nameFontSize, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .allowsHitTesting(false)
 
                 if model.isPeekLayoutChanged {
                     KeepLayoutButton(model: model)
@@ -166,15 +173,11 @@ private struct PeekTitleBar: View {
                 }
             }
 
-            Text("decalendar")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .allowsHitTesting(false)
-
             Spacer()
 
             Text(hint)
                 .font(.system(size: 11))
+                .lineLimit(1)
                 .foregroundStyle(.secondary)
                 .allowsHitTesting(false)
 
@@ -192,8 +195,8 @@ private struct PeekTitleBar: View {
             .popoverAnchor(.plusButton)
         }
         .animation(.spring(duration: 0.35, bounce: 0.4), value: model.isPeekLayoutChanged)
-        .padding(.horizontal, 22)
-        .padding(.top, 14)
+        .padding(.horizontal, PeekTitleBarMetrics.horizontalPadding)
+        .padding(.top, PeekTitleBarMetrics.topPadding)
         .frame(height: Self.height)
     }
 
@@ -202,8 +205,9 @@ private struct PeekTitleBar: View {
     }
 }
 
-/// 「この配置で壁紙に戻す」ボタン。閉じるボタンの隣の、アクセントカラーの丸。
+/// 「この配置で壁紙に戻す」ボタン。アプリ名の右の、アクセントカラーの丸。
 /// 押すと、今の位置・サイズ・モニター・幅を保存して壁紙に戻る。出た直後に、丸の周りの輪を 1 回だけ広げる。
+/// 使い方の案内の手順 4(ピンを指している間)は、輪を 1.5 秒ごとに繰り返し広げる。
 private struct KeepLayoutButton: View {
     let model: AppModel
 
@@ -215,10 +219,10 @@ private struct KeepLayoutButton: View {
         } label: {
             Circle()
                 .fill(Color.accentColor)
-                .frame(width: 12, height: 12)
+                .frame(width: PeekTitleBarMetrics.pinDiameter, height: PeekTitleBarMetrics.pinDiameter)
                 .overlay {
                     Image(systemName: "pin.fill")
-                        .font(.system(size: 7, weight: .bold))
+                        .font(.system(size: PeekTitleBarMetrics.pinSymbolSize, weight: .bold))
                         .foregroundStyle(.white)
                 }
         }
@@ -226,13 +230,25 @@ private struct KeepLayoutButton: View {
         .background {
             Circle()
                 .stroke(Color.accentColor, lineWidth: 2)
-                .scaleEffect(isRingExpanded ? 2.4 : 1)
+                .scaleEffect(isRingExpanded ? 2 : 1)
                 .opacity(isRingExpanded ? 0 : 0.8)
                 .allowsHitTesting(false)
         }
         .help("この配置で壁紙に戻す")
         .onAppear {
             withAnimation(.easeOut(duration: 0.7)) { isRingExpanded = true }
+        }
+        .task(id: model.usageGuide.step == .pin) {
+            guard model.usageGuide.step == .pin else { return }
+            while !Task.isCancelled {
+                // 輪を元の大きさに戻してから、広げ直す。
+                var reset = Transaction()
+                reset.disablesAnimations = true
+                withTransaction(reset) { isRingExpanded = false }
+                try? await Task.sleep(for: .milliseconds(50))
+                withAnimation(.easeOut(duration: 0.7)) { isRingExpanded = true }
+                try? await Task.sleep(for: .milliseconds(1450))
+            }
         }
     }
 }

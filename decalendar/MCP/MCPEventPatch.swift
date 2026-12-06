@@ -2,6 +2,18 @@ import Foundation
 
 /// 作成・変更の引数から、書き込む値を作る(F12)。保存できない条件は F11 と同じ(`EventFormLogic`)。
 enum MCPEventPatch {
+    /// AI からの作成・変更で受け付ける長さ(`String.count`、書記素の数)。ちょうどは受け付ける。
+    static let titleLimit = 1_000
+    static let locationLimit = 1_000
+    static let notesLimit = 100_000
+
+    /// 指定した項目(nil でない)だけを調べる。超えていたら、上限を伝える文で断る。
+    static func checkLengths(title: String?, location: String?, notes: String?) throws {
+        if let title, title.count > titleLimit { throw MCPFailure(MCPMessages.tooLong("title", limit: titleLimit)) }
+        if let location, location.count > locationLimit { throw MCPFailure(MCPMessages.tooLong("location", limit: locationLimit)) }
+        if let notes, notes.count > notesLimit { throw MCPFailure(MCPMessages.tooLong("notes", limit: notesLimit)) }
+    }
+
     // MARK: - 作成
 
     /// 作成の下書きを作る。作成先のカレンダー(`calendarID`)は、`MCPCalendarChoice` で決めて、後で入れる。
@@ -12,6 +24,7 @@ enum MCPEventPatch {
         guard let title = arguments.title, let startText = arguments.start, let endText = arguments.end else {
             throw MCPFailure(MCPMessages.missingCreateFields)
         }
+        try checkLengths(title: arguments.title, location: arguments.location, notes: arguments.notes)
         let isAllDay = arguments.allDay ?? false
         let start = try parse(startText, field: "start", allDay: isAllDay, calendar: calendar)
         let end = try parse(endText, field: "end", allDay: isAllDay, calendar: calendar)
@@ -36,6 +49,7 @@ enum MCPEventPatch {
         current event: CalendarEvent,
         calendar: Calendar = DateUtil.calendar
     ) throws -> EventDraft {
+        try checkLengths(title: arguments.title, location: arguments.location, notes: arguments.notes)
         var draft = EventFormLogic.draft(from: event, calendar: calendar)
         let wasAllDay = event.isAllDay
         let isAllDay = arguments.allDay ?? wasAllDay

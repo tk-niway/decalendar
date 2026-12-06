@@ -9,19 +9,27 @@ setvbuf(stderr, nil, _IOLBF, 0)
 let appURL = AppLocator.appBundleURL()
 let appVersion = AppLocator.appVersion(of: appURL) ?? "unknown"
 
-var socketPaths = MCPBridgeEndpoint.standard.candidates
+let endpoint = MCPBridgeEndpoint.standard
+var socketPaths = endpoint.candidates
 var launchTimeout: TimeInterval = 10
 var responseTimeout: TimeInterval = 30
 var allowsLaunch = true
 
-#if DEBUG
-// 結合テストのための切り替え(Debug ビルドだけ)。
+#if DEBUG || DECALENDAR_TEST_HOOKS
+// 結合テストのための切り替え(Debug ビルドと、テスト用の条件を付けたビルドだけ。配布のビルドには入らない)。
 let environment = ProcessInfo.processInfo.environment
 if let path = environment["DECALENDAR_MCP_SOCKET"], !path.isEmpty { socketPaths = [path] }
 if environment["DECALENDAR_MCP_NO_LAUNCH"] == "1" { allowsLaunch = false }
 if let text = environment["DECALENDAR_MCP_LAUNCH_TIMEOUT"], let value = TimeInterval(text) { launchTimeout = value }
 if let text = environment["DECALENDAR_MCP_RESPONSE_TIMEOUT"], let value = TimeInterval(text) { responseTimeout = value }
 #endif
+
+// 文の言語は、アプリが起動のたびに書く表示の言語(`displayLanguage`)。文を作るたびに読む。
+var defaultsDomain = Bundle.main.bundleIdentifier ?? LanguageDefaults.appBundleIdentifier
+#if DEBUG || DECALENDAR_TEST_HOOKS
+if let domain = environment["DECALENDAR_MCP_DEFAULTS_DOMAIN"], !domain.isEmpty { defaultsDomain = domain }
+#endif
+let preferenceReader = HelperLanguage.preferenceReader(domain: defaultsDomain)
 
 let launchApp: (@Sendable () async throws -> Void)? = {
     guard allowsLaunch, let appURL else { return nil }
@@ -33,10 +41,11 @@ let client = MCPBridgeClient(
         socketPaths: socketPaths,
         launchApp: launchApp,
         launchTimeout: launchTimeout,
-        responseTimeout: responseTimeout
+        responseTimeout: responseTimeout,
+        isUsablePath: { endpoint.isUsableForConnecting($0) }
     )
 )
-let forwarder = ToolCallForwarder(client: client)
+let forwarder = ToolCallForwarder(client: client, messageBundle: { HelperLanguage.messageBundle(read: preferenceReader) })
 
 let server = Server(
     name: "decalendar",
