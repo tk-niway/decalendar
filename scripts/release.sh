@@ -5,8 +5,10 @@
 #   → DMG を作成・署名 → DMG を公証・ステープル → Sparkle の appcast.xml を作成
 #
 # 成果物は build/release/ に出る:
-#   decalendar-<version>.dmg   配布する DMG(GitHub Release に添付)
-#   appcast.xml                自動アップデートの更新情報(GitHub Release に添付)
+#   decalendar-<version>.dmg            配布する DMG(GitHub Release に添付)
+#   decalendar-<version>.dmg.sha256     DMG の SHA-256(GitHub Release に添付)
+#   decalendar-<version>-dSYMs.zip      クラッシュの解析用のシンボル(GitHub Release に添付)
+#   appcast.xml                         自動アップデートの更新情報(GitHub Release に添付)
 #
 # 使い方:
 #   scripts/release.sh <version>            例: scripts/release.sh 0.2.0
@@ -76,6 +78,8 @@ DERIVED_DATA="build/DerivedData"
 ARCHIVE_PATH="$OUT_DIR/$APP_NAME.xcarchive"
 APP_PATH="$OUT_DIR/$APP_NAME.app"
 DMG_PATH="$OUT_DIR/$DMG_NAME"
+SHA256_PATH="$DMG_PATH.sha256"
+DSYMS_ZIP_PATH="$OUT_DIR/$APP_NAME-$VERSION-dSYMs.zip"
 APPCAST_PATH="$OUT_DIR/appcast.xml"
 
 log() { printf '\n==> %s\n' "$*"; }
@@ -220,6 +224,9 @@ xcodebuild archive \
 
 cp -R "$ARCHIVE_PATH/Products/Applications/$APP_NAME.app" "$APP_PATH"
 
+# クラッシュの解析用のシンボル(アーカイブの dSYMs)をまとめる。
+ditto -c -k --keepParent "$ARCHIVE_PATH/dSYMs" "$DSYMS_ZIP_PATH"
+
 # MARK: - 2. 署名
 
 # Sparkle に入っている補助プログラムは配布元の署名のままなので、内側から順に署名し直す。
@@ -334,7 +341,12 @@ cat > "$APPCAST_PATH" <<EOF
 EOF
 xmllint --noout "$APPCAST_PATH"
 
+# DMG の SHA-256。DMG と同じフォルダーで計算し、ファイル名だけを書く(shasum -c でそのまま確かめられる)。
+(cd "$OUT_DIR" && shasum -a 256 "$DMG_NAME" > "$DMG_NAME.sha256")
+
 log "完了"
 echo "  $DMG_PATH"
+echo "  $SHA256_PATH"
+echo "  $DSYMS_ZIP_PATH"
 echo "  $APPCAST_PATH"
-shasum -a 256 "$DMG_PATH"
+cat "$SHA256_PATH"
