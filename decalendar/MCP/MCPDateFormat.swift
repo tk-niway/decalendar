@@ -129,12 +129,21 @@ enum MCPDateFormat {
         formatter("yyyy-MM-dd", timeZone: timeZone).string(from: date)
     }
 
+    /// 書式とタイムゾーンごとの `DateFormatter`。
+    private static var formatters: [String: DateFormatter] = [:]
+    /// `DateFormatter` を作った回数(テスト用)。
+    private(set) static var formatterBuildCount = 0
+
     private static func formatter(_ format: String, timeZone: TimeZone) -> DateFormatter {
+        let key = "\(format)|\(timeZone.identifier)"
+        if let cached = formatters[key] { return cached }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.calendar = gregorian(timeZone)
         formatter.timeZone = timeZone
         formatter.dateFormat = format
+        formatters[key] = formatter
+        formatterBuildCount += 1
         return formatter
     }
 }

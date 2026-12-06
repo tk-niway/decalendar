@@ -162,6 +162,8 @@ final class FakeMCPCalendarSource: MCPCalendarSource {
     private(set) var calls: [FakeCalendarWriter.Call] = []
     private(set) var refreshCount = 0
     private(set) var fetchCount = 0
+    /// `CalendarEvent` に変換した回数(`list_events` が、返す分だけを変換することの確認用)。
+    private(set) var conversionCount = 0
 
     func eventExists(_ ref: EventRef) -> Bool { true }
 
@@ -172,11 +174,13 @@ final class FakeMCPCalendarSource: MCPCalendarSource {
 
     func mcpCalendars() -> [MCPCalendar] { calendars }
 
-    func mcpEvents(start: Date, end: Date, calendarIDs: [String]?) -> [CalendarEvent] {
+    func mcpEvents(start: Date, end: Date, calendarIDs: [String]?) -> [MCPEventCandidate] {
         fetchCount += 1
-        return events.filter { event in
-            event.startDate < end && event.endDate > start && (calendarIDs?.contains(event.calendarID) ?? true)
-        }
+        return events
+            .filter { event in
+                event.startDate < end && event.endDate > start && (calendarIDs?.contains(event.calendarID) ?? true)
+            }
+            .map { event in MCPEventCandidate(event, onMake: { [weak self] in self?.conversionCount += 1 }) }
     }
 
     func mcpEvent(id: MCPEventID) -> CalendarEvent? {

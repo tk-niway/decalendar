@@ -78,4 +78,26 @@ struct MCPEventIDTests {
     func pickNone() {
         #expect(MCPOccurrenceMatch.pick(candidates: [], itemID: "A", occurrenceDate: at(10)) == nil)
     }
+
+    @Test("make(itemID:isRecurring:occurrenceDate:startDate:) と make(for:) が同じ ID を作る")
+    func makeFromPartsMatchesMakeFromEvent() {
+        let recurring = makeEvent("定例", at(15), at(16), itemID: "ABC", recurring: true, occurrenceDate: at(10))
+        let single = makeEvent("会議", at(10), at(11), itemID: "XYZ")
+        for event in [recurring, single] {
+            #expect(
+                MCPEventID.make(
+                    itemID: event.itemID, isRecurring: event.isRecurring, occurrenceDate: event.occurrenceDate, startDate: event.startDate
+                ) == MCPEventID.make(for: event)
+            )
+        }
+        // 繰り返しで、回の元の日時がなければ、開始日時を使う。
+        #expect(
+            MCPEventID.make(itemID: "ABC", isRecurring: true, occurrenceDate: nil, startDate: at(10))
+                == .occurrence(itemID: "ABC", occurrenceDate: at(10))
+        )
+        // 繰り返しでなければ、回の日時があっても使わない。
+        #expect(
+            MCPEventID.make(itemID: "XYZ", isRecurring: false, occurrenceDate: at(9), startDate: at(10)) == .single(itemID: "XYZ")
+        )
+    }
 }

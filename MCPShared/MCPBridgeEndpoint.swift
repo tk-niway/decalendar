@@ -97,10 +97,29 @@ nonisolated struct MCPBridgeEndpoint: Sendable, Equatable {
             guard errno == ENOENT else { throw UnixSocketError(operation: "lstat", code: errno) }
             guard mkdir(directory, 0o700) == 0 else { throw UnixSocketError(operation: "mkdir", code: errno) }
             guard chmod(directory, 0o700) == 0 else { throw UnixSocketError(operation: "chmod", code: errno) }
-            guard lstat(directory, &info) == 0 else { throw UnixSocketError(operation: "lstat", code: errno) }
         }
+        try Self.validateFallbackDirectory(directory)
+    }
+
+    /// 代わりのパスのフォルダーが使えるかを、作らずに確かめる(アプリが作るときと同じ規則)。
+    /// シンボリックリンクでない(lstat)、ディレクトリ、持ち主が自分、権限が 0700。
+    static func validateFallbackDirectory(_ directory: String) throws {
+        var info = stat()
+        guard lstat(directory, &info) == 0 else { throw UnixSocketError(operation: "lstat", code: errno) }
         guard (info.st_mode & S_IFMT) == S_IFDIR else { throw UnixSocketError(operation: "directory", code: ENOTDIR) }
         guard info.st_uid == getuid() else { throw UnixSocketError(operation: "owner", code: EPERM) }
         guard (info.st_mode & 0o777) == 0o700 else { throw UnixSocketError(operation: "mode", code: EPERM) }
+    }
+
+    /// ヘルパーがつなぐ前の確認。代わりのパスはフォルダーを確かめ、決まりのパスはそのまま true(扱いを変えない)。
+    /// 使えないフォルダーのパスは、最初から試さない(他人が先に作ったフォルダーの偽のソケットにつながないため)。
+    func isUsableForConnecting(_ path: String) -> Bool {
+        guard isFallback(path) else { return true }
+        do {
+            try Self.validateFallbackDirectory((path as NSString).deletingLastPathComponent)
+            return true
+        } catch {
+            return false
+        }
     }
 }

@@ -26,6 +26,11 @@ struct DayIndex {
     /// `events` は並べ替える前の読み込み結果。`holidays` は、非表示の判定の前の、祝日カレンダーの並び順(アカウント名 → 名前)。
     /// `range` の外の日には入れない。
     init(events: [CalendarEvent], holidays: [HolidaySource], range: DateInterval, calendar: Calendar = DateUtil.calendar) {
+        self.init(events: events, holidays: holidays, ranges: [range], calendar: calendar)
+    }
+
+    /// `ranges` の外の日には入れない。重なる・接する期間はまとめてから使う。
+    init(events: [CalendarEvent], holidays: [HolidaySource], ranges: [DateInterval], calendar: Calendar = DateUtil.calendar) {
         self.calendar = calendar
 
         // 終日を先頭、その後は開始時刻順、同じならタイトル順。並べ替えは読み込みのときに 1 回だけ行う。
@@ -36,17 +41,23 @@ struct DayIndex {
         }
 
         // 複数日にまたがる予定は、含まれるそれぞれの日に入れる。期間の外の日には入れない。
-        let first = calendar.startOfDay(for: range.start)
+        let ranges = EventLoadRanges.merged(ranges)
         for event in sorted {
-            let limit = min(event.endDate, range.end)
-            var day = max(calendar.startOfDay(for: event.startDate), first)
-            while day < limit {
-                eventsByDay[day, default: []].append(event)
-                guard let nextDay = calendar.date(byAdding: .day, value: 1, to: day) else { break }
-                // 0 時に夏時間が始まる日は 0 時がなく、翌日が 1 時になる。引くときのキー(日の 0 時)に合わせて丸め直す。
-                let next = calendar.startOfDay(for: nextDay)
-                guard next > day else { break }
-                day = next
+            // 長さ 0 の予定は、開始の日に入れる(0:00 ちょうどでも、その日に出す)。
+            let end = event.endDate > event.startDate ? event.endDate : event.startDate.addingTimeInterval(1)
+            var day = calendar.startOfDay(for: event.startDate)
+            // 期間の間の日には入れない。日は期間をまたいで前へだけ進むので、同じ日に 2 回入れない。
+            for range in ranges {
+                let limit = min(end, range.end)
+                day = max(day, calendar.startOfDay(for: range.start))
+                while day < limit {
+                    eventsByDay[day, default: []].append(event)
+                    guard let nextDay = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+                    // 0 時に夏時間が始まる日は 0 時がなく、翌日が 1 時になる。引くときのキー(日の 0 時)に合わせて丸め直す。
+                    let next = calendar.startOfDay(for: nextDay)
+                    guard next > day else { break }
+                    day = next
+                }
             }
         }
 

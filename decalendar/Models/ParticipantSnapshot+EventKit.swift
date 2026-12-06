@@ -5,7 +5,8 @@ extension ParticipantSnapshot {
     init(_ participant: EKParticipant) {
         self.init(
             name: participant.name,
-            url: participant.url.absoluteString,
+            // EventKit の取り込みでは URL が非 Optional だが、nil のことがある。Objective-C のプロパティ名(URL)で読み、nil を許す。
+            url: (participant.value(forKey: "URL") as? URL)?.absoluteString,
             status: ParticipantStatus(participant.participantStatus),
             kind: ParticipantKind(participant.participantType),
             isCurrentUser: participant.isCurrentUser

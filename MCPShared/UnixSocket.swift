@@ -103,13 +103,50 @@ nonisolated enum UnixSocket {
         return uid == getuid()
     }
 
-    /// 接続を 1 つ受ける。なければ nil(`EAGAIN`)。
-    static func accept(_ listenFD: Int32) -> Int32? {
-        let fd = Darwin.accept(listenFD, nil, nil)
-        guard fd >= 0 else { return nil }
-        var on: Int32 = 1
-        setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
-        _ = fcntl(fd, F_SETFD, FD_CLOEXEC)
-        return fd
+    /// `accept` の結果。
+    enum AcceptResult: Equatable, Sendable {
+        /// 受けた接続。
+        case accepted(Int32)
+        /// 今はもうない。
+        case wouldBlock
+        /// 一時的でない失敗(errno)。
+        case failed(Int32)
+    }
+
+    /// `accept` が失敗したときの扱い。errno から決める(テストのため、純粋な関数に分ける)。
+    enum AcceptFailureAction: Equatable, Sendable {
+        /// 受け直す(`EINTR`: 割り込み、`ECONNABORTED`: 相手が先に切った)。
+        case retry
+        /// 待つ(`EAGAIN`、`EWOULDBLOCK`: 今はもうない)。
+        case wait
+        /// あきらめる(それ以外。`EMFILE`、`ENFILE`、`ENOBUFS`、`ENOMEM`、`EBADF`、`EINVAL` など)。
+        case giveUp
+    }
+
+    static func acceptFailureAction(errno code: Int32) -> AcceptFailureAction {
+        switch code {
+        case EINTR, ECONNABORTED: .retry
+        case EAGAIN, EWOULDBLOCK: .wait
+        default: .giveUp
+        }
+    }
+
+    /// 接続を 1 つ受ける。失敗は `acceptFailureAction` で振り分け、`.retry` なら受け直す。
+    static func accept(_ listenFD: Int32) -> AcceptResult {
+        while true {
+            let fd = Darwin.accept(listenFD, nil, nil)
+            if fd >= 0 {
+                var on: Int32 = 1
+                setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
+                _ = fcntl(fd, F_SETFD, FD_CLOEXEC)
+                return .accepted(fd)
+            }
+            let code = errno
+            switch acceptFailureAction(errno: code) {
+            case .retry: continue
+            case .wait: return .wouldBlock
+            case .giveUp: return .failed(code)
+            }
+        }
     }
 }

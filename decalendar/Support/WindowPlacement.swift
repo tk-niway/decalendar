@@ -36,7 +36,34 @@ enum WindowPlacement {
               screen.frame.intersects(frame) else {
             return initialFrame
         }
-        return frame
+        return fitted(frame, on: screen, in: screens, minimumSize: minimumSize)
+    }
+
+    /// 保存した枠を、次のどちらかのときだけ、つながっているすべての画面の全面(メニューバーを除く)を囲む範囲の中へ収める。
+    /// どちらでもなければ、そのまま返す。画面が 1 台なら、その画面の全面。
+    /// - 移動の制限(帯の全体が画面の中、左右は帯のうち minimumVisibleBandWidth が画面の中)に反する(`screen` で判定する)
+    /// - 幅か高さが、その範囲より大きい(複数の画面にまたがるように広げた枠は、大きすぎとしない)
+    /// 収めるとき、範囲より大きければ minimumSize までの範囲で縮める(左上をそろえる)。それでも入らなければ、左上をそろえる。
+    /// 帯を残して少し外に出した枠は、利用者が意図した配置なので動かさない。
+    static func fitted(_ frame: CGRect, on screen: Screen, in screens: [Screen]? = nil, minimumSize: CGSize) -> CGRect {
+        var all = screens ?? [screen]
+        if !all.contains(screen) { all.append(screen) }
+        let area = all
+            .map { initialFrame(screenFrame: $0.frame, visibleFrame: $0.visibleFrame) }
+            .dropFirst()
+            .reduce(initialFrame(screenFrame: all[0].frame, visibleFrame: all[0].visibleFrame)) { $0.union($1) }
+        // 移動の制限の範囲内なら、制限は値を変えずに返す。
+        let withinDragRule = constrainedForDrag(frame, from: frame, isResize: false, screens: [screen], minimumSize: minimumSize) == frame
+        let tooLarge = frame.width > area.width || frame.height > area.height
+        if withinDragRule && !tooLarge { return frame }
+
+        let width = max(min(frame.width, area.width), minimumSize.width)
+        let height = max(min(frame.height, area.height), minimumSize.height)
+        // 大きさが変わるときは、左端と上端を保つ。
+        let minY = height == frame.height ? frame.minY : frame.maxY - height
+        let x = width > area.width ? area.minX : min(max(frame.minX, area.minX), area.maxX - width)
+        let y = height > area.height ? area.maxY - height : min(max(minY, area.minY), area.maxY - height)
+        return CGRect(x: x, y: y, width: width, height: height)
     }
 
     /// メインディスプレイの全面(メニューバーを除く)。

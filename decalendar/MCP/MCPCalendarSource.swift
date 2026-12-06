@@ -23,7 +23,7 @@ protocol MCPCalendarSource: CalendarWriting {
     /// 祝日を含むすべてのカレンダー。
     func mcpCalendars() -> [MCPCalendar]
     /// 期間と重なる予定。`calendarIDs` が nil なら、祝日を含むすべてのカレンダー。
-    func mcpEvents(start: Date, end: Date, calendarIDs: [String]?) -> [CalendarEvent]
+    func mcpEvents(start: Date, end: Date, calendarIDs: [String]?) -> [MCPEventCandidate]
     /// ID で予定を探す。見つからなければ nil。
     func mcpEvent(id: MCPEventID) -> CalendarEvent?
     /// 作成して、保存した予定を返す。

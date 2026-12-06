@@ -241,4 +241,79 @@ struct WindowPlacementTests {
         #expect(result == dragged)
         #expect(result.maxY == start.maxY)
     }
+
+    // MARK: - fitted
+
+    @Test("移動の制限に反さず、画面より大きくない枠は動かさない(少し画面の外に出た枠を含む)")
+    func fittedKeepsFrameWithinDragRule() {
+        // 左に 600pt 出た 800pt 幅の枠。帯の 200pt が画面に残る。
+        let partlyOut = CGRect(x: -600, y: 100, width: 800, height: 600)
+        #expect(WindowPlacement.fitted(partlyOut, on: main, minimumSize: minimumSize) == partlyOut)
+        #expect(restored(partlyOut, displayID: 1) == partlyOut)
+        // 右に出て、帯が 100pt だけ残る枠。
+        let rightEdge = CGRect(x: 1340, y: 100, width: 800, height: 600)
+        #expect(WindowPlacement.fitted(rightEdge, on: main, minimumSize: minimumSize) == rightEdge)
+    }
+
+    @Test("帯が画面の外に出た枠を、画面の中へ収める(大きさは同じ)")
+    func fittedMovesBandIntoScreen() {
+        // 解像度を下げた後を想定。1440×900 の画面に、x=1400 の枠(帯が右の外にほぼ出ている)。
+        let frame = CGRect(x: 1400, y: 100, width: 800, height: 600)
+        let fitted = WindowPlacement.fitted(frame, on: main, minimumSize: minimumSize)
+        #expect(fitted.size == frame.size)
+        #expect(initial.contains(fitted))
+    }
+
+    @Test("上にはみ出した枠も、画面の中へ収める")
+    func fittedMovesTopIntoScreen() {
+        let frame = CGRect(x: 100, y: 600, width: 800, height: 600)
+        let fitted = WindowPlacement.fitted(frame, on: main, minimumSize: minimumSize)
+        #expect(fitted.size == frame.size)
+        #expect(initial.contains(fitted))
+    }
+
+    @Test("画面より大きい枠は、制限に反していなくても、画面の大きさまで縮めて中に収める")
+    func fittedShrinksOversizedFrame() {
+        let frame = CGRect(x: 0, y: 0, width: 2000, height: 1200)
+        #expect(WindowPlacement.fitted(frame, on: main, minimumSize: minimumSize) == initial)
+        #expect(restored(frame, displayID: 1, screens: [main]) == initial)
+    }
+
+    @Test("最小の大きさより画面が小さいときは、最小の大きさで左上にそろえる")
+    func fittedAlignsTopLeftWhenScreenIsSmallerThanMinimum() {
+        let small = WindowPlacement.Screen(
+            displayID: 3,
+            frame: CGRect(x: 0, y: 0, width: 600, height: 425),
+            visibleFrame: CGRect(x: 0, y: 0, width: 600, height: 400)
+        )
+        let area = WindowPlacement.initialFrame(screenFrame: small.frame, visibleFrame: small.visibleFrame)
+        let fitted = WindowPlacement.fitted(CGRect(x: 0, y: 0, width: 800, height: 500), on: small, minimumSize: minimumSize)
+        #expect(fitted.size == minimumSize)
+        #expect(fitted.minX == area.minX)
+        #expect(fitted.maxY == area.maxY)
+    }
+
+    @Test("2 台にまたがるように広げた枠は、動かさず、縮めない")
+    func fittedKeepsFrameSpanningScreens() {
+        let spanning = CGRect(x: 1000, y: 100, width: 1200, height: 600)
+        #expect(WindowPlacement.fitted(spanning, on: main, in: screens, minimumSize: minimumSize) == spanning)
+        #expect(restored(spanning, displayID: 1) == spanning)
+        // 1 台の画面の幅(1440)より広い枠も、2 台の全面の中なら縮めない。
+        let wide = CGRect(x: 0, y: 0, width: 3000, height: 800)
+        #expect(restored(wide, displayID: 1) == wide)
+    }
+
+    @Test("すべての画面を囲む範囲より大きい枠は、その範囲まで縮める")
+    func fittedShrinksToBoundsOfAllScreens() {
+        let frame = CGRect(x: 0, y: 0, width: 4000, height: 1500)
+        let result = restored(frame, displayID: 1)
+        #expect(result == CGRect(x: 0, y: 0, width: 3360, height: 1055))
+    }
+
+    @Test("画面が 1 台のときは、その画面の全面で判定する(今までと同じ)")
+    func fittedWithSingleScreenMatchesScreenArea() {
+        let frame = CGRect(x: 0, y: 0, width: 2000, height: 1200)
+        #expect(WindowPlacement.fitted(frame, on: main, in: [main], minimumSize: minimumSize) == initial)
+        #expect(WindowPlacement.fitted(frame, on: main, minimumSize: minimumSize) == initial)
+    }
 }

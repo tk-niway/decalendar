@@ -65,18 +65,11 @@ enum DateUtil {
 
     // MARK: - 書式
 
-    /// 言語とパターンごとの `DateFormatter` を使い回す。
-    private static var formatters: [String: DateFormatter] = [:]
+    /// 言語とパターンごとの `DateFormatter` を使い回す。タイムゾーンが変わったら作り直す。
+    private static var formatterCache = DateFormatterCache()
 
     private static func formatter(_ pattern: String, _ language: AppLanguage) -> DateFormatter {
-        let key = "\(language.code)|\(pattern)"
-        if let cached = formatters[key] { return cached }
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.locale = DateStyle.for(language).locale
-        formatter.dateFormat = pattern
-        formatters[key] = formatter
-        return formatter
+        formatterCache.formatter(pattern, language: language, calendar: calendar)
     }
 
     /// 例: 2026年11月、December 2026。`compact` はミニカレンダー用(英語は Dec 2026)。

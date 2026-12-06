@@ -17,10 +17,14 @@ enum MCPEventID: Hashable {
 
     /// 予定から ID を作る。繰り返しの予定で回の元の開始日時がなければ、開始日時を使う。
     static func make(for event: CalendarEvent) -> MCPEventID {
-        if event.isRecurring {
-            return .occurrence(itemID: event.itemID, occurrenceDate: event.occurrenceDate ?? event.startDate)
+        make(itemID: event.itemID, isRecurring: event.isRecurring, occurrenceDate: event.occurrenceDate, startDate: event.startDate)
+    }
+
+    static func make(itemID: String, isRecurring: Bool, occurrenceDate: Date?, startDate: Date) -> MCPEventID {
+        if isRecurring {
+            return .occurrence(itemID: itemID, occurrenceDate: occurrenceDate ?? startDate)
         }
-        return .single(itemID: event.itemID)
+        return .single(itemID: itemID)
     }
 
     static func string(for event: CalendarEvent) -> String {
